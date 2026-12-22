@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import TubesBackground from "@/components/TubesBackground";
 import Reveal from "@/components/Reveal";
+import ChatPage from "@/components/ChatPage";
 
 type Theme = "dark" | "light";
 
@@ -160,6 +161,7 @@ function Section({
 
 function App() {
   const [loaded, setLoaded] = useState(false);
+  const [chatRoute, setChatRoute] = useState(() => window.location.hash === "#chat");
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === "undefined") return "dark";
     const saved = window.localStorage.getItem("armoryx-theme");
@@ -175,6 +177,14 @@ function App() {
   useEffect(() => {
     document.documentElement.style.scrollBehavior = "smooth";
   }, []);
+
+  useEffect(() => {
+    const onHashChange = () => setChatRoute(window.location.hash === "#chat");
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  if (chatRoute) return <ChatPage />;
 
   return (
     <div className="min-h-screen bg-bg font-sans text-fg antialiased">
@@ -263,6 +273,12 @@ function App() {
                   className="border border-fg/25 px-8 py-3.5 font-mono text-[12px] uppercase tracking-[0.2em] transition-colors hover:border-fg"
                 >
                   How It Works
+                </a>
+                <a
+                  href="#chat"
+                  className="border border-[#00D4FF]/60 bg-[#00D4FF]/10 px-8 py-3.5 font-mono text-[12px] uppercase tracking-[0.2em] text-[#00D4FF] transition-colors hover:bg-[#00D4FF] hover:text-[#050914]"
+                >
+                  Let&apos;s Chat
                 </a>
               </div>
             </Reveal>
