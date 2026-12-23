@@ -10,63 +10,80 @@ type Theme = "dark" | "light";
 
 function Loader({ onDone }: { onDone: () => void }) {
   const [progress, setProgress] = useState(0);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    const started = performance.now();
-    const total = 2200;
-    let raf = 0;
-    let doneTimeout = 0;
-    const tick = (now: number) => {
-      const t = Math.min((now - started) / total, 1);
-      const eased = 1 - Math.pow(1 - t, 2.2);
-      setProgress(Math.round(eased * 100));
-      if (t < 1) raf = requestAnimationFrame(tick);
-      else doneTimeout = window.setTimeout(onDone, 350);
+    let exitTimeout = 0;
+    const updateReadiness = () => {
+      if (document.readyState === "complete") {
+        setProgress(100);
+        if (!exitTimeout) {
+          const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          exitTimeout = window.setTimeout(() => setLeaving(true), reduceMotion ? 0 : 80);
+        }
+      } else if (document.readyState === "interactive") {
+        setProgress(65);
+      } else {
+        setProgress(15);
+      }
     };
-    raf = requestAnimationFrame(tick);
+
+    updateReadiness();
+    document.addEventListener("readystatechange", updateReadiness);
+    window.addEventListener("load", updateReadiness);
     return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(doneTimeout);
+      document.removeEventListener("readystatechange", updateReadiness);
+      window.removeEventListener("load", updateReadiness);
+      window.clearTimeout(exitTimeout);
     };
-  }, [onDone]);
+  }, []);
 
-  const botLeft = `calc(${progress}% - 14px)`;
+  useEffect(() => {
+    if (!leaving) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const doneTimeout = window.setTimeout(onDone, reduceMotion ? 0 : 480);
+    return () => window.clearTimeout(doneTimeout);
+  }, [leaving, onDone]);
 
+  const bootLines = [
+    "[  OK  ] Mounted ArmoryX application filesystem",
+    "[  OK  ] Starting ArmoryX interface runtime",
+    "[  OK  ] Reached target: User interface initialization",
+    "[.....] Loading virtual environment modules",
+    "[  OK  ] Loaded ArmoryX presentation assets",
+    "[  OK  ] Initialized local theme preference",
+    "[  OK  ] Started ArmoryX navigation service",
+    "[  OK  ] Mounted document and view resources",
+    "[  OK  ] ArmoryX environment checks complete",
+    "[  OK  ] Starting ArmoryX web session",
+  ];
+  const repeatedBootLines = [...bootLines, ...bootLines];
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-bg">
-      <div className="w-[min(420px,80vw)]">
-        <div className="relative mb-10 flex justify-center">
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 28 28"
-            fill="none"
-            className="absolute -top-11 text-fg transition-[left] duration-100 ease-linear"
-            style={{ left: botLeft }}
-            aria-hidden="true"
-          >
-            <rect x="5" y="8" width="18" height="13" rx="4" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="11" cy="14.5" r="1.6" fill="currentColor" />
-            <circle cx="17" cy="14.5" r="1.6" fill="currentColor" />
-            <line x1="14" y1="8" x2="14" y2="4" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="14" cy="3" r="1.4" fill="#e11d2e" />
-            <line x1="6" y1="23" x2="10" y2="21" stroke="currentColor" strokeWidth="1.5" />
-            <line x1="22" y1="23" x2="18" y2="21" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
+    <div className={`armoryx-loader fixed inset-0 z-50 bg-black ${leaving ? "armoryx-loader--leaving" : ""}`}>
+      <div className="armoryx-loader__logs" aria-hidden="true">
+        <div className="armoryx-loader__log-track">
+          {repeatedBootLines.map((line, index) => (
+            <div className="armoryx-loader__line" key={`${line}-${index}`}>
+              <span className="armoryx-loader__time">
+                {String(index % 12).padStart(2, "0")}.{String((index * 7) % 60).padStart(2, "0")}:
+              </span>
+              <span>{line}</span>
+            </div>
+          ))}
         </div>
-        <div className="relative h-px w-full bg-fg/15">
-          <div
-            className="absolute inset-y-0 left-0 bg-fg transition-[width] duration-100 ease-linear"
-            style={{ width: `${progress}%` }}
-          />
-          <div
-            className="absolute -top-[3px] h-[7px] w-[7px] rounded-full bg-[#e11d2e] transition-[left] duration-100 ease-linear"
-            style={{ left: `calc(${progress}% - 3.5px)` }}
-          />
+      </div>
+      <div className="armoryx-loader__vignette" aria-hidden="true" />
+      <div className="armoryx-loader__brandbar">
+        <div className="armoryx-loader__wordmark" style={{ left: `clamp(54px, ${progress}%, calc(100% - 54px))` }}>
+          <span>Armory</span><b>X</b>
         </div>
-        <div className="mt-4 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.3em] text-fg/40">
-          <span>Arming ArmoryX</span>
-          <span className="text-fg/80">{progress}%</span>
+        <div className="armoryx-loader__bar">
+          <div className="armoryx-loader__fill" style={{ width: `${progress}%` }} />
+          <div className="armoryx-loader__cursor" style={{ left: `${progress}%` }} />
+        </div>
+        <div className="armoryx-loader__status">
+          <span>ARMORYX RUNTIME</span>
+          <span className="armoryx-loader__cursor-text">_</span>
         </div>
       </div>
     </div>
