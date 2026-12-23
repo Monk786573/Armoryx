@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import TubesBackground from "@/components/TubesBackground";
 import Reveal from "@/components/Reveal";
@@ -9,22 +9,70 @@ type Theme = "dark" | "light";
 /* ────────────────────────────────────────────── loader ── */
 
 function Loader({ onDone }: { onDone: () => void }) {
-  const [progress, setProgress] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const [progress, setProgress] = useState(10);
+  const [cursorCount, setCursorCount] = useState(5);
+  const [guides, setGuides] = useState<Array<{ left: number; top: number; width: number; height: number }>>([]);
+  const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let exitTimeout = 0;
+    setCursorCount(navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4 ? 3 : 5);
+  }, []);
+
+  useEffect(() => {
+    const source = document.querySelector<HTMLElement>("[data-armoryx-page]");
+    const host = hostRef.current;
+    if (!source || !host) return;
+    const snapshot = source.cloneNode(true) as HTMLElement;
+    snapshot.removeAttribute("data-armoryx-page");
+    snapshot.className = "armoryx-swarm__snapshot";
+    snapshot.querySelectorAll("canvas").forEach((canvas) => canvas.remove());
+    snapshot.querySelectorAll(".armoryx-css-fallback, .armoryx-orb").forEach((element) => element.remove());
+    host.appendChild(snapshot);
+
+    const measureFrame = requestAnimationFrame(() => {
+      const items = snapshot.querySelectorAll("header, main h1, main section");
+      setGuides(
+        Array.from(items)
+          .slice(0, 5)
+          .map((item) => {
+            const rect = item.getBoundingClientRect();
+            return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+          }),
+      );
+    });
+    return () => {
+      cancelAnimationFrame(measureFrame);
+      snapshot.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    let target = document.readyState === "complete" ? 100 : document.readyState === "interactive" ? 65 : 10;
+    let displayed = target;
+    let doneTimeout = 0;
+    let completed = false;
+
+    const smoothProgress = () => {
+      displayed = target === 100 ? 100 : displayed + (target - displayed) * 0.16;
+      if (Math.abs(displayed - target) < 0.5) displayed = target;
+      setProgress(displayed);
+      if (displayed !== target) raf = requestAnimationFrame(smoothProgress);
+    };
+
     const updateReadiness = () => {
-      if (document.readyState === "complete") {
+      target = document.readyState === "complete" ? 100 : document.readyState === "interactive" ? 65 : 10;
+      if (document.readyState === "complete" && !completed) {
+        completed = true;
+        cancelAnimationFrame(raf);
         setProgress(100);
-        if (!exitTimeout) {
-          const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          exitTimeout = window.setTimeout(() => setLeaving(true), reduceMotion ? 0 : 80);
-        }
-      } else if (document.readyState === "interactive") {
-        setProgress(65);
-      } else {
-        setProgress(15);
+        setLeaving(true);
+        doneTimeout = window.setTimeout(onDone, reduceMotion ? 0 : 520);
+      } else if (!completed) {
+        cancelAnimationFrame(raf);
+        smoothProgress();
       }
     };
 
@@ -32,60 +80,38 @@ function Loader({ onDone }: { onDone: () => void }) {
     document.addEventListener("readystatechange", updateReadiness);
     window.addEventListener("load", updateReadiness);
     return () => {
+      cancelAnimationFrame(raf);
       document.removeEventListener("readystatechange", updateReadiness);
       window.removeEventListener("load", updateReadiness);
-      window.clearTimeout(exitTimeout);
+      window.clearTimeout(doneTimeout);
     };
-  }, []);
+  }, [onDone]);
 
-  useEffect(() => {
-    if (!leaving) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const doneTimeout = window.setTimeout(onDone, reduceMotion ? 0 : 480);
-    return () => window.clearTimeout(doneTimeout);
-  }, [leaving, onDone]);
-
-  const bootLines = [
-    "[  OK  ] Mounted ArmoryX application filesystem",
-    "[  OK  ] Starting ArmoryX interface runtime",
-    "[  OK  ] Reached target: User interface initialization",
-    "[.....] Loading virtual environment modules",
-    "[  OK  ] Loaded ArmoryX presentation assets",
-    "[  OK  ] Initialized local theme preference",
-    "[  OK  ] Started ArmoryX navigation service",
-    "[  OK  ] Mounted document and view resources",
-    "[  OK  ] ArmoryX environment checks complete",
-    "[  OK  ] Starting ArmoryX web session",
-  ];
-  const repeatedBootLines = [...bootLines, ...bootLines];
   return (
-    <div className={`armoryx-loader fixed inset-0 z-50 bg-black ${leaving ? "armoryx-loader--leaving" : ""}`}>
-      <div className="armoryx-loader__logs" aria-hidden="true">
-        <div className="armoryx-loader__log-track">
-          {repeatedBootLines.map((line, index) => (
-            <div className="armoryx-loader__line" key={`${line}-${index}`}>
-              <span className="armoryx-loader__time">
-                {String(index % 12).padStart(2, "0")}.{String((index * 7) % 60).padStart(2, "0")}:
-              </span>
-              <span>{line}</span>
-            </div>
-          ))}
-        </div>
+    <div className={`armoryx-swarm fixed inset-0 z-50 overflow-hidden bg-black ${leaving ? "armoryx-swarm--leaving" : ""}`}>
+      <div ref={hostRef} className="armoryx-swarm__host" aria-hidden="true" />
+      <div className="armoryx-swarm__shade" aria-hidden="true" />
+      {guides.map((guide, index) => (
+        <div
+          key={index}
+          className={`armoryx-swarm__guide armoryx-swarm__guide--${index + 1}`}
+          style={{ left: guide.left, top: guide.top, width: guide.width, height: guide.height }}
+          aria-hidden="true"
+        />
+      ))}
+      <div className="armoryx-swarm__logo" aria-label="ArmoryX">
+        <span>Armory</span><b>X</b>
       </div>
-      <div className="armoryx-loader__vignette" aria-hidden="true" />
-      <div className="armoryx-loader__brandbar">
-        <div className="armoryx-loader__wordmark" style={{ left: `clamp(54px, ${progress}%, calc(100% - 54px))` }}>
-          <span>Armory</span><b>X</b>
-        </div>
-        <div className="armoryx-loader__bar">
-          <div className="armoryx-loader__fill" style={{ width: `${progress}%` }} />
-          <div className="armoryx-loader__cursor" style={{ left: `${progress}%` }} />
-        </div>
-        <div className="armoryx-loader__status">
-          <span>ARMORYX RUNTIME</span>
-          <span className="armoryx-loader__cursor-text">_</span>
-        </div>
+      <div className="armoryx-swarm__progress" role="progressbar" aria-label="Page loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
+        <div style={{ width: `${progress}%` }} />
       </div>
+      {Array.from({ length: cursorCount }, (_, cursor) => (
+        <div className={`armoryx-swarm__cursor armoryx-swarm__cursor--${cursor + 1}`} key={cursor} aria-hidden="true">
+          <span />
+        </div>
+      ))}
+      <div className="armoryx-swarm__measure armoryx-swarm__measure--x" aria-hidden="true" />
+      <div className="armoryx-swarm__measure armoryx-swarm__measure--y" aria-hidden="true" />
     </div>
   );
 }
@@ -231,6 +257,7 @@ function App() {
       {!loaded && <Loader onDone={finishLoading} />}
 
       <div
+        data-armoryx-page
         className={`transition-[opacity,transform] duration-700 ${
           loaded ? "scale-100 opacity-100" : "scale-[1.06] opacity-0"
         }`}
