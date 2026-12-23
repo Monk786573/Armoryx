@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import Lenis from "lenis";
 import { Moon, Sun } from "lucide-react";
 import TubesBackground from "@/components/TubesBackground";
 import Reveal from "@/components/Reveal";
@@ -237,10 +238,20 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    const previousScrollBehavior = document.documentElement.style.scrollBehavior;
-    document.documentElement.style.scrollBehavior = "smooth";
+    const lenis = new Lenis({
+      smoothWheel: true,
+      syncTouch: true,
+      touchMultiplier: 1,
+    });
+    let raf = 0;
+    const frame = (time: number) => {
+      lenis.raf(time);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
     return () => {
-      document.documentElement.style.scrollBehavior = previousScrollBehavior;
+      cancelAnimationFrame(raf);
+      lenis.destroy();
     };
   }, []);
 

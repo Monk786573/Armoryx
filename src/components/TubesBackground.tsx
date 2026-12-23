@@ -166,10 +166,8 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
     // input sources on top: scroll-driven motion (all devices) and, on touch
     // screens, finger tracking plus an idle drift when untouched. A moving
     // real pointer always wins over the synthetic positions.
-    let raf = 0;
     let scrollRaf = 0;
     let lastPointerMove = -Infinity;
-    let removeTouchListeners: (() => void) | undefined;
 
     // Cap synthetic event dispatch at ~30fps; each event triggers library
     // raycasting and physics, so dispatching every frame is wasted work.
@@ -191,7 +189,9 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
     const onRealPointerMove = (e: PointerEvent) => {
       if (e.isTrusted) lastPointerMove = performance.now();
     };
-    window.addEventListener("pointermove", onRealPointerMove, { passive: true });
+    if (!isCoarsePointer) {
+      window.addEventListener("pointermove", onRealPointerMove, { passive: true });
+    }
 
     // Scrolling (wheel, momentum, touch) drives the tube cluster down the
     // page with a gentle sway, until the position holds steady for a moment.
@@ -240,31 +240,6 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
 
-    if (isCoarsePointer) {
-      const onTouchMove = (e: TouchEvent) => {
-        const t = e.touches[0];
-        if (!t) return;
-        lastPointerMove = performance.now();
-        dispatchMove(t.clientX, t.clientY);
-      };
-      window.addEventListener("touchmove", onTouchMove, { passive: true });
-      removeTouchListeners = () => window.removeEventListener("touchmove", onTouchMove);
-
-      // Idle drift keeps the scene alive when there is no cursor to follow.
-      const started = performance.now();
-      const idleDrift = () => {
-        if (!scrollLoopRunning && swayDominates()) {
-          const t = (performance.now() - started) / 1000;
-          dispatchMove(
-            window.innerWidth / 2 + window.innerWidth * 0.3 * Math.cos(t * 0.6),
-            window.innerHeight / 2 + window.innerHeight * 0.25 * Math.sin(t * 0.83),
-          );
-        }
-        raf = requestAnimationFrame(idleDrift);
-      };
-      raf = requestAnimationFrame(idleDrift);
-    }
-
     return () => {
       cancelled = true;
       window.removeEventListener("click", onClick);
@@ -273,8 +248,6 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onResize);
       window.clearTimeout(resizeTimer);
-      removeTouchListeners?.();
-      cancelAnimationFrame(raf);
       cancelAnimationFrame(scrollRaf);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextcreationerror", onContextCreationError);
@@ -305,7 +278,6 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
         ref={canvasRef}
         aria-hidden="true"
         className={`absolute inset-0 h-full w-full ${fallback ? "hidden" : "block"}`}
-        style={{ touchAction: "none" }}
       />
       {fallback && (
         <div className="armoryx-css-fallback absolute inset-0" aria-hidden="true">
