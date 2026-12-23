@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type TubesApp = {
   tubes?: {
@@ -17,41 +17,41 @@ type TubesCursorFn = (
 const LIB_URL =
   "https://cdn.jsdelivr.net/npm/threejs-components@0.0.19/build/cursors/tubes1.min.js";
 
-/** Tube palettes per theme: grays plus an occasional red accent. */
+/** Tube palettes are restricted to the ArmoryX palette. */
 const TUBE_SETS: Record<"dark" | "light", string[][]> = {
   dark: [
-    ["#ffffff", "#b8bcc4", "#84888f"],
-    ["#f5f5f5", "#e11d2e", "#9aa0aa"],
-    ["#d7dade", "#ffffff", "#6b6f76"],
-    ["#e11d2e", "#c8ccd2", "#ffffff"],
+    ["#00D4FF", "#176BFF", "#35F2C2"],
+    ["#F3F7FF", "#00D4FF", "#176BFF"],
+    ["#35F2C2", "#00D4FF", "#94A3B8"],
+    ["#176BFF", "#35F2C2", "#F3F7FF"],
   ],
   light: [
-    ["#5a5e66", "#3a3d44", "#84888f"],
-    ["#6b6f76", "#e11d2e", "#3a3d44"],
-    ["#2b2d33", "#5a5e66", "#9aa0aa"],
+    ["#00D4FF", "#176BFF", "#35F2C2"],
+    ["#F3F7FF", "#00D4FF", "#176BFF"],
+    ["#35F2C2", "#00D4FF", "#94A3B8"],
   ],
 };
 
 const LIGHT_SETS: Record<"dark" | "light", string[][]> = {
   dark: [
-    ["#ffffff", "#e11d2e", "#c8ccd2", "#84888f"],
-    ["#e11d2e", "#ffffff", "#b8bcc4", "#6b6f76"],
-    ["#ffffff", "#9aa0aa", "#e11d2e", "#d7dade"],
+    ["#F3F7FF", "#00D4FF", "#176BFF", "#35F2C2"],
+    ["#00D4FF", "#F3F7FF", "#94A3B8", "#176BFF"],
+    ["#35F2C2", "#94A3B8", "#00D4FF", "#176BFF"],
   ],
   light: [
-    ["#5a5e66", "#e11d2e", "#3a3d44", "#84888f"],
-    ["#e11d2e", "#5a5e66", "#9aa0aa", "#2b2d33"],
+    ["#F3F7FF", "#00D4FF", "#176BFF", "#35F2C2"],
+    ["#35F2C2", "#F3F7FF", "#94A3B8", "#00D4FF"],
   ],
 };
 
 const INITIAL = {
   dark: {
-    tubes: ["#ffffff", "#b8bcc4", "#84888f"],
-    lights: ["#ffffff", "#e11d2e", "#c8ccd2", "#84888f"],
+    tubes: ["#00D4FF", "#176BFF", "#35F2C2"],
+    lights: ["#F3F7FF", "#00D4FF", "#176BFF", "#35F2C2"],
   },
   light: {
-    tubes: ["#5a5e66", "#3a3d44", "#84888f"],
-    lights: ["#5a5e66", "#e11d2e", "#3a3d44", "#84888f"],
+    tubes: ["#00D4FF", "#176BFF", "#35F2C2"],
+    lights: ["#F3F7FF", "#00D4FF", "#176BFF", "#35F2C2"],
   },
 } as const;
 
@@ -64,18 +64,57 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const appRef = useRef<TubesApp | null>(null);
   const themeRef = useRef<Theme>(theme);
+  const [fallback, setFallback] = useState(false);
+
+  const webGLAvailable = () => {
+    try {
+      const probe = document.createElement("canvas");
+      const context =
+        probe.getContext("webgl2", { failIfMajorPerformanceCaveat: true }) ||
+        probe.getContext("webgl", { failIfMajorPerformanceCaveat: true });
+      if (!context) return false;
+      context.getExtension("WEBGL_lose_context")?.loseContext();
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || !webGLAvailable()) {
+      setFallback(true);
+      return;
+    }
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      const app = appRef.current;
+      try {
+        app?.dispose?.();
+        app?.destroy?.();
+      } catch {
+        /* the library may not expose a full teardown */
+      }
+      appRef.current = null;
+      setFallback(true);
+    };
+    const onContextCreationError = () => setFallback(true);
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("webglcontextcreationerror", onContextCreationError);
+
     const init = async () => {
       try {
         const module = await import(/* @vite-ignore */ LIB_URL);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         const TubesCursor = (module as { default: TubesCursorFn }).default;
-        const start = INITIAL[theme];
+        const start = INITIAL[themeRef.current];
         const app = TubesCursor(canvas, {
           bloom: {
             threshold: 0,
@@ -96,14 +135,17 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
           minPixelRatio?: number;
           maxPixelRatio?: number;
         };
-        perfApp.minPixelRatio = 1;
-        // 1x looks nearly identical here and costs a fraction of the GPU time
-        // of the library's default 2x on retina/mobile screens.
-        perfApp.maxPixelRatio = window.innerWidth < 768 ? 0.85 : 1.25;
+        const lowPower =
+          window.innerWidth < 768 ||
+          (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+        perfApp.minPixelRatio = lowPower ? 0.75 : 1;
+        perfApp.maxPixelRatio = lowPower ? 0.85 : 1.25;
         window.dispatchEvent(new Event("resize"));
         appRef.current = app;
+        setFallback(false);
       } catch (err) {
-        console.error("Failed to load TubesCursor:", err);
+        console.warn("TubesCursor unavailable; using the CSS fallback.", err);
+        if (!cancelled) setFallback(true);
       }
     };
     init();
@@ -174,18 +216,29 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
       }
       scrollRaf = requestAnimationFrame(scrollFollow);
     };
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (!scrollLoopRunning) {
-          scrollLoopRunning = true;
-          settledFrames = 0;
-          lastScrollY = window.scrollY;
-          scrollRaf = requestAnimationFrame(scrollFollow);
-        }
-      },
-      { passive: true },
-    );
+    const onScroll = () => {
+      if (!scrollLoopRunning) {
+        scrollLoopRunning = true;
+        settledFrames = 0;
+        lastScrollY = window.scrollY;
+        scrollRaf = requestAnimationFrame(scrollFollow);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    let resizeTimer = 0;
+    let dispatchingResize = false;
+    const onResize = () => {
+      if (dispatchingResize) return;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        dispatchingResize = true;
+        window.dispatchEvent(new Event("resize"));
+        dispatchingResize = false;
+      }, 100);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
 
     if (isCoarsePointer) {
       const onTouchMove = (e: TouchEvent) => {
@@ -216,9 +269,15 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
       cancelled = true;
       window.removeEventListener("click", onClick);
       window.removeEventListener("pointermove", onRealPointerMove);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      window.clearTimeout(resizeTimer);
       removeTouchListeners?.();
       cancelAnimationFrame(raf);
       cancelAnimationFrame(scrollRaf);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextcreationerror", onContextCreationError);
       const app = appRef.current;
       try {
         app?.dispose?.();
@@ -241,13 +300,20 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
   }, [theme]);
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 bg-bg">
+    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050914]">
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="absolute inset-0 block h-full w-full"
+        className={`absolute inset-0 h-full w-full ${fallback ? "hidden" : "block"}`}
         style={{ touchAction: "none" }}
       />
+      {fallback && (
+        <div className="armoryx-css-fallback absolute inset-0" aria-hidden="true">
+          <i className="armoryx-orb armoryx-orb-cyan" />
+          <i className="armoryx-orb armoryx-orb-blue" />
+          <i className="armoryx-orb armoryx-orb-green" />
+        </div>
+      )}
     </div>
   );
 }

@@ -48,3 +48,67 @@ body {
     transition: none;
   }
 }
+
+.armoryx-css-fallback {
+  background: #050914;
+  overflow: hidden;
+}
+
+.armoryx-orb {
+  position: absolute;
+  display: block;
+  width: 34vw;
+  max-width: 520px;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  opacity: 0.16;
+  filter: blur(48px);
+  animation: armoryx-fallback-drift 14s ease-in-out infinite alternate;
+}
+
+.armoryx-orb-cyan {
+  left: 8%;
+  top: 18%;
+  background: #00d4ff;
+}
+
+.armoryx-orb-blue {
+  right: 8%;
+  top: 38%;
+  background: #176bff;
+  animation-duration: 18s;
+  animation-direction: alternate-reverse;
+}
+
+.armoryx-orb-green {
+  left: 38%;
+  bottom: -18%;
+  width: 28vw;
+  background: #35f2c2;
+  animation-duration: 16s;
+}
+
+@keyframes armoryx-fallback-drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(0.92);
+  }
+  to {
+    transform: translate3d(8%, 10%, 0) scale(1.08);
+  }
+}
+
+@media (max-width: 767px) {
+  .armoryx-orb {
+    width: 72vw;
+  }
+
+  .armoryx-orb-green {
+    width: 58vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .armoryx-orb {
+    animation: none;
+  }
+}

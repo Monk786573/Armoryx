@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import TubesBackground from "@/components/TubesBackground";
 import Reveal from "@/components/Reveal";
@@ -15,15 +15,19 @@ function Loader({ onDone }: { onDone: () => void }) {
     const started = performance.now();
     const total = 2200;
     let raf = 0;
+    let doneTimeout = 0;
     const tick = (now: number) => {
       const t = Math.min((now - started) / total, 1);
       const eased = 1 - Math.pow(1 - t, 2.2);
       setProgress(Math.round(eased * 100));
       if (t < 1) raf = requestAnimationFrame(tick);
-      else window.setTimeout(onDone, 350);
+      else doneTimeout = window.setTimeout(onDone, 350);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(doneTimeout);
+    };
   }, [onDone]);
 
   const botLeft = `calc(${progress}% - 14px)`;
@@ -161,21 +165,40 @@ function Section({
 
 function App() {
   const [loaded, setLoaded] = useState(false);
-  const [chatRoute, setChatRoute] = useState(() => window.location.hash === "#chat");
+  const [chatRoute, setChatRoute] = useState(() =>
+    typeof window !== "undefined" ? window.location.hash === "#chat" : false,
+  );
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === "undefined") return "dark";
-    const saved = window.localStorage.getItem("armoryx-theme");
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem("armoryx-theme");
+    } catch {
+      // Storage can be unavailable in privacy/restricted browser contexts.
+    }
     if (saved === "dark" || saved === "light") return saved;
-    return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    return typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: light)").matches
+      ? "light"
+      : "dark";
   });
+  const finishLoading = useCallback(() => setLoaded(true), []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("light", theme === "light");
-    window.localStorage.setItem("armoryx-theme", theme);
+    try {
+      window.localStorage.setItem("armoryx-theme", theme);
+    } catch {
+      // The selected theme still applies for this session if storage is unavailable.
+    }
   }, [theme]);
 
   useEffect(() => {
+    const previousScrollBehavior = document.documentElement.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = "smooth";
+    return () => {
+      document.documentElement.style.scrollBehavior = previousScrollBehavior;
+    };
   }, []);
 
   useEffect(() => {
@@ -188,7 +211,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-bg font-sans text-fg antialiased">
-      {!loaded && <Loader onDone={() => setLoaded(true)} />}
+      {!loaded && <Loader onDone={finishLoading} />}
 
       <div
         className={`transition-[opacity,transform] duration-700 ${
