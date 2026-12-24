@@ -10,109 +10,137 @@ type Theme = "dark" | "light";
 /* ────────────────────────────────────────────── loader ── */
 
 function Loader({ onDone }: { onDone: () => void }) {
+  const [ready, setReady] = useState(document.readyState === "complete");
   const [leaving, setLeaving] = useState(false);
-  const [progress, setProgress] = useState(10);
-  const [cursorCount, setCursorCount] = useState(5);
-  const [guides, setGuides] = useState<Array<{ left: number; top: number; width: number; height: number }>>([]);
-  const hostRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    setCursorCount(navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4 ? 3 : 5);
-  }, []);
-
-  useEffect(() => {
-    const source = document.querySelector<HTMLElement>("[data-armoryx-page]");
-    const host = hostRef.current;
-    if (!source || !host) return;
-    const snapshot = source.cloneNode(true) as HTMLElement;
-    snapshot.removeAttribute("data-armoryx-page");
-    snapshot.className = "armoryx-swarm__snapshot";
-    snapshot.querySelectorAll("canvas").forEach((canvas) => canvas.remove());
-    snapshot.querySelectorAll(".armoryx-css-fallback, .armoryx-orb").forEach((element) => element.remove());
-    host.appendChild(snapshot);
-
-    const measureFrame = requestAnimationFrame(() => {
-      const items = snapshot.querySelectorAll("header, main h1, main section");
-      setGuides(
-        Array.from(items)
-          .slice(0, 5)
-          .map((item) => {
-            const rect = item.getBoundingClientRect();
-            return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-          }),
-      );
-    });
+    const update = () => {
+      if (document.readyState === "complete") setReady(true);
+    };
+    update();
+    document.addEventListener("readystatechange", update);
+    window.addEventListener("load", update);
     return () => {
-      cancelAnimationFrame(measureFrame);
-      snapshot.remove();
+      document.removeEventListener("readystatechange", update);
+      window.removeEventListener("load", update);
     };
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hold = window.setTimeout(() => setLeaving(true), reduceMotion ? 120 : 900);
+    const done = window.setTimeout(onDone, reduceMotion ? 120 : 1420);
+    return () => {
+      window.clearTimeout(hold);
+      window.clearTimeout(done);
+    };
+  }, [ready, onDone]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
     let raf = 0;
-    let target = document.readyState === "complete" ? 100 : document.readyState === "interactive" ? 65 : 10;
-    let displayed = target;
-    let doneTimeout = 0;
-    let completed = false;
+    let width = 0;
+    let height = 0;
+    const particles: Array<{ x: number; y: number; vx: number; vy: number; red: boolean; size: number }> = [];
 
-    const smoothProgress = () => {
-      displayed = target === 100 ? 100 : displayed + (target - displayed) * 0.16;
-      if (Math.abs(displayed - target) < 0.5) displayed = target;
-      setProgress(displayed);
-      if (displayed !== target) raf = requestAnimationFrame(smoothProgress);
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-
-    const updateReadiness = () => {
-      target = document.readyState === "complete" ? 100 : document.readyState === "interactive" ? 65 : 10;
-      if (document.readyState === "complete" && !completed) {
-        completed = true;
-        cancelAnimationFrame(raf);
-        setProgress(100);
-        setLeaving(true);
-        doneTimeout = window.setTimeout(onDone, reduceMotion ? 0 : 520);
-      } else if (!completed) {
-        cancelAnimationFrame(raf);
-        smoothProgress();
-      }
+    const resetParticle = (particle: (typeof particles)[number], initial = false) => {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.max(width, height) * (initial ? 0.22 + Math.random() * 0.28 : 0.5);
+      particle.x = width / 2 + Math.cos(angle) * radius;
+      particle.y = height / 2 + Math.sin(angle) * radius;
+      particle.vx = 0;
+      particle.vy = 0;
     };
-
-    updateReadiness();
-    document.addEventListener("readystatechange", updateReadiness);
-    window.addEventListener("load", updateReadiness);
+    resize();
+    const count = width < 600 ? 220 : navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 ? 420 : 680;
+    for (let i = 0; i < count; i += 1) {
+      const particle = { x: 0, y: 0, vx: 0, vy: 0, red: i % 13 === 0, size: i % 9 === 0 ? 1.8 : 1 };
+      resetParticle(particle, true);
+      particles.push(particle);
+    }
+    const draw = () => {
+      context.clearRect(0, 0, width, height);
+      const convergence = ready ? 0.003 : 0.0002;
+      particles.forEach((particle) => {
+        const dx = width / 2 - particle.x;
+        const dy = height / 2 - particle.y;
+        particle.vx += dx * convergence;
+        particle.vy += dy * convergence;
+        particle.vx *= 0.96;
+        particle.vy *= 0.96;
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        if (Math.abs(dx) + Math.abs(dy) < 18) resetParticle(particle);
+        context.fillStyle = particle.red ? "#ff3030" : "#ffffff";
+        context.globalAlpha = particle.red ? 0.7 : 0.55;
+        context.fillRect(particle.x, particle.y, particle.size, particle.size);
+      });
+      context.globalAlpha = 1;
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+    window.addEventListener("resize", resize);
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener("readystatechange", updateReadiness);
-      window.removeEventListener("load", updateReadiness);
-      window.clearTimeout(doneTimeout);
+      window.removeEventListener("resize", resize);
     };
-  }, [onDone]);
+  }, [ready]);
+
+  const logs = [
+    "[00:00:00.018] ARMORYX/KERNEL  boot image mounted",
+    "[00:00:00.041]  OK  runtime interface initialized",
+    "[00:00:00.084]  OK  document subsystem attached",
+    "[00:00:00.121]  ..  loading armoryx modules",
+    "[00:00:00.166]  OK  navigation registry",
+    "[00:00:00.203]  OK  incident knowledge index",
+    "[00:00:00.248]  ..  connecting interface routes",
+  ];
+  const code = ["AX-CORE / 04", "if (system.ready)", "{", "  compose(interface);", "  await render();", "  publish(\"SYSTEM ONLINE\");", "}"];
 
   return (
-    <div className={`armoryx-swarm fixed inset-0 z-50 overflow-hidden bg-black ${leaving ? "armoryx-swarm--leaving" : ""}`}>
-      <div ref={hostRef} className="armoryx-swarm__host" aria-hidden="true" />
-      <div className="armoryx-swarm__shade" aria-hidden="true" />
-      {guides.map((guide, index) => (
-        <div
-          key={index}
-          className={`armoryx-swarm__guide armoryx-swarm__guide--${index + 1}`}
-          style={{ left: guide.left, top: guide.top, width: guide.width, height: guide.height }}
-          aria-hidden="true"
-        />
-      ))}
-      <div className="armoryx-swarm__logo" aria-label="ArmoryX">
-        <span>Armory</span><b>X</b>
+    <div className={`armoryx-swarm fixed inset-0 z-50 overflow-hidden ${ready ? "is-ready" : ""} ${leaving ? "armoryx-swarm--leaving" : ""}`}>
+      <canvas ref={canvasRef} className="armoryx-swarm__particles" aria-hidden="true" />
+      <div className="armoryx-swarm__terminal" aria-hidden="true">
+        {logs.map((line, index) => <div key={line} style={{ animationDelay: `${index * 170}ms` }}>{line}</div>)}
       </div>
-      <div className="armoryx-swarm__progress" role="progressbar" aria-label="Page loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
-        <div style={{ width: `${progress}%` }} />
+      <div className="armoryx-swarm__panels" aria-hidden="true">
+        {[0, 1, 2, 3].map((panel) => (
+          <div className={`armoryx-swarm__panel armoryx-swarm__panel--${panel + 1}`} key={panel}>
+            {code.map((line) => <div key={`${panel}-${line}`}>{line}</div>)}
+          </div>
+        ))}
       </div>
-      {Array.from({ length: cursorCount }, (_, cursor) => (
-        <div className={`armoryx-swarm__cursor armoryx-swarm__cursor--${cursor + 1}`} key={cursor} aria-hidden="true">
-          <span />
+      <div className="armoryx-swarm__streams" aria-hidden="true">
+        {Array.from({ length: 14 }, (_, index) => <i key={index} style={{ left: `${(index * 17) % 100}%`, animationDelay: `${index * 90}ms` }} />)}
+      </div>
+      <div className="armoryx-swarm__core">
+        <div className="armoryx-swarm__rings" aria-hidden="true">
+          <i /><i /><i />
+          <b className="armoryx-swarm__orbit armoryx-swarm__orbit--1" />
+          <b className="armoryx-swarm__orbit armoryx-swarm__orbit--2" />
         </div>
-      ))}
-      <div className="armoryx-swarm__measure armoryx-swarm__measure--x" aria-hidden="true" />
-      <div className="armoryx-swarm__measure armoryx-swarm__measure--y" aria-hidden="true" />
+        <div className="armoryx-swarm__logo" aria-label="ArmoryX"><span>Armory</span><b>X</b></div>
+        <div className="armoryx-swarm__rule" aria-hidden="true" />
+        <div className="armoryx-swarm__status">{ready ? "SYSTEM ONLINE" : "INITIALIZING"}</div>
+      </div>
+      <div className={`armoryx-swarm__loader ${ready ? "is-ready" : ""}`} role="progressbar" aria-label="Application loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={ready ? 100 : document.readyState === "interactive" ? 65 : 10}>
+        {ready ? <div className="armoryx-swarm__loader-ready" /> : <div className="armoryx-swarm__loader-pending" />}
+      </div>
     </div>
   );
 }

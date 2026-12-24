@@ -24,148 +24,93 @@ body {
 }
 
 .armoryx-swarm {
-  background: #000000;
-  color: #ffffff;
+  background: #000;
+  color: #fff;
   font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
   transition: opacity 520ms ease;
 }
 .armoryx-swarm--leaving { opacity: 0; pointer-events: none; }
-.armoryx-swarm__host {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  opacity: 0;
-  animation: armoryx-snapshot-in 700ms 1250ms both;
-  mask-image: linear-gradient(to bottom, #000 0 78vh, transparent 100vh);
+.armoryx-swarm__particles { position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+.armoryx-swarm__terminal {
+  position:absolute; left:2.2%; top:3.5%; z-index:3;
+  width:min(520px,56vw); color:#fff; font-size:clamp(7px,.72vw,11px);
+  line-height:1.55; overflow:hidden;
 }
-.armoryx-swarm__snapshot {
-  min-height: 100vh;
-  width: 100%;
-  background: rgb(var(--bg));
-  pointer-events: none;
-  transform: none !important;
-  opacity: 1 !important;
-  animation: armoryx-layout-sweep 1.35s 1.25s both;
+.armoryx-swarm__terminal div {
+  opacity:0; transform:translateX(-8px);
+  animation:armoryx-log-in 260ms forwards;
+  white-space:nowrap;
 }
-.armoryx-swarm__snapshot h1,
-.armoryx-swarm__snapshot h2,
-.armoryx-swarm__snapshot p { clip-path: inset(0 100% 0 0); animation: armoryx-text-sweep 850ms 1.55s both; }
-.armoryx-swarm__snapshot .reveal {
-  opacity: 1 !important;
-  transform: none !important;
+.armoryx-swarm__panels { position:absolute; inset:0; z-index:2; pointer-events:none; }
+.armoryx-swarm__panel {
+  position:absolute; width:clamp(170px,19vw,290px); height:clamp(110px,14vh,170px);
+  overflow:hidden; padding:12px; border:1px solid rgba(255,255,255,.32);
+  background:rgba(0,0,0,.88); color:#fff; font-size:clamp(7px,.65vw,10px);
+  line-height:1.5; opacity:0; transform-origin:center;
+  animation:armoryx-panel-cycle 3.8s 900ms cubic-bezier(.22,1,.36,1) forwards;
 }
-.armoryx-swarm__snapshot [aria-hidden="true"] { pointer-events: none; }
-.armoryx-swarm__snapshot [class*="e11d2e"] { color: #ff3030 !important; }
-.armoryx-swarm__shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(0,0,0,.78), transparent 22%, transparent 78%, rgba(0,0,0,.78));
-  pointer-events: none;
+.armoryx-swarm__panel--1 { left:7%; top:18%; }
+.armoryx-swarm__panel--2 { right:8%; top:13%; animation-delay:1.05s; }
+.armoryx-swarm__panel--3 { left:12%; bottom:10%; animation-delay:1.2s; }
+.armoryx-swarm__panel--4 { right:13%; bottom:12%; animation-delay:1.35s; }
+.armoryx-swarm__streams { position:absolute; inset:0; z-index:2; opacity:0; animation:armoryx-streams-in 1.4s 2.2s forwards; }
+.armoryx-swarm__streams i {
+  position:absolute; top:-18%; width:1px; height:35%;
+  background:linear-gradient(transparent,#fff 35%,#ff3030 75%,transparent);
+  opacity:.55; animation:armoryx-stream-fall 1.8s linear infinite;
 }
+.armoryx-swarm__core {
+  position:absolute; left:50%; top:50%; z-index:5;
+  width:min(620px,92vw); transform:translate(-50%,-50%);
+  display:flex; flex-direction:column; align-items:center;
+}
+.armoryx-swarm__rings { position:absolute; left:50%; top:46%; width:clamp(230px,38vw,430px); aspect-ratio:1; transform:translate(-50%,-50%); opacity:.15; }
+.armoryx-swarm__rings i { position:absolute; inset:0; border:1px dashed rgba(255,255,255,.62); border-radius:50%; animation:armoryx-ring-spin 18s linear infinite; }
+.armoryx-swarm__rings i:nth-child(2) { inset:9%; border-style:solid; border-color:rgba(255,48,48,.5); border-left-color:transparent; animation-duration:11s; animation-direction:reverse; }
+.armoryx-swarm__rings i:nth-child(3) { inset:20%; border-color:rgba(255,255,255,.42); border-top-color:transparent; animation-duration:7s; }
+.armoryx-swarm__orbit { position:absolute; width:5px; height:5px; border-radius:50%; background:#ff3030; box-shadow:0 0 8px #ff3030; }
+.armoryx-swarm__orbit--1 { left:49%; top:-2px; animation:armoryx-orbit-1 8s linear infinite; }
+.armoryx-swarm__orbit--2 { left:-2px; top:49%; background:#fff; box-shadow:0 0 8px #fff; animation:armoryx-orbit-2 6s linear infinite reverse; }
 .armoryx-swarm__logo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 5;
-  width: max-content;
-  white-space: nowrap;
-  transform: translate(-50%, -50%);
-  color: #ffffff;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: clamp(34px, 6vw, 72px);
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: -.04em;
-  clip-path: inset(0 100% 0 0);
-  animation: armoryx-wordmark-reveal 900ms 180ms cubic-bezier(.22,1,.36,1) forwards;
+  position:relative; z-index:2; color:#fff; font-family:Arial,Helvetica,sans-serif;
+  font-size:clamp(34px,6vw,72px); line-height:1; font-weight:700;
+  letter-spacing:-.04em; white-space:nowrap; opacity:0;
+  transform:scale(.86); animation:armoryx-wordmark-reveal 900ms 2.7s cubic-bezier(.22,1,.36,1) forwards;
 }
-.armoryx-swarm__logo b { color: #ff3030; text-shadow: 0 0 14px rgba(255,48,48,.72); }
-.armoryx-swarm--leaving .armoryx-swarm__logo {
-  animation: armoryx-wordmark-reveal-out 420ms cubic-bezier(.55,0,.45,1) forwards;
+.armoryx-swarm__logo b { color:#ff3030; text-shadow:0 0 14px rgba(255,48,48,.72); }
+.armoryx-swarm__rule { width:min(300px,55vw); height:1px; margin-top:18px; background:#fff; opacity:0; transform:scaleX(.1); animation:armoryx-rule-in 700ms 3.15s forwards; }
+.armoryx-swarm__status { margin-top:10px; color:#fff; font-size:clamp(8px,.8vw,11px); letter-spacing:.72em; text-indent:.72em; white-space:nowrap; opacity:0; animation:armoryx-status-in 500ms 3.35s forwards; }
+.armoryx-swarm__loader {
+  position:absolute; left:50%; top:calc(50% + clamp(118px,13vw,155px)); z-index:6;
+  width:min(320px,calc(100vw - 64px)); height:1px; transform:translateX(-50%);
+  background:rgba(255,255,255,.18); overflow:hidden;
 }
-.armoryx-swarm__progress {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + clamp(73px, 7vw, 92px));
-  z-index: 6;
-  width: min(320px, calc(100vw - 64px));
-  height: 1px;
-  transform: translateX(-50%);
-  background: rgba(255,255,255,.18);
-  overflow: visible;
-}
-.armoryx-swarm__progress div {
-  height: 1px;
-  background: #ffffff;
-  box-shadow: 0 0 5px rgba(255,255,255,.35);
-  transition: width 180ms linear;
-}
-.armoryx-swarm__progress div::after {
-  content: "";
-  float: right;
-  width: 5px;
-  height: 5px;
-  margin-top: -2px;
-  border-radius: 50%;
-  background: #ff3030;
-  box-shadow: 0 0 8px rgba(255,48,48,.85);
-}
-.armoryx-swarm__guide {
-  position: absolute;
-  z-index: 4;
-  border: 1px solid rgba(255,255,255,.18);
-  opacity: 0;
-  animation: armoryx-guide-in 900ms 1450ms both;
-}
-.armoryx-swarm__guide::after {
-  content: "";
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  right: -3px;
-  top: -3px;
-  background: #ff3030;
-  box-shadow: 0 0 8px rgba(255,48,48,.8);
-}
-.armoryx-swarm__cursor {
-  position: absolute;
-  z-index: 8;
-  width: 18px;
-  height: 23px;
-  opacity: 0;
-  filter: drop-shadow(0 0 3px rgba(255,255,255,.55));
-  background: #ffffff;
-  clip-path: polygon(0 0, 100% 72%, 58% 78%, 42% 100%, 28% 82%, 0 82%);
-}
-.armoryx-swarm__cursor span { position:absolute; inset:0; border:1px solid #000; clip-path:inherit; }
-.armoryx-swarm__cursor--1 { animation: armoryx-cursor-1 2.5s 650ms cubic-bezier(.22,1,.36,1) both; }
-.armoryx-swarm__cursor--2 { animation: armoryx-cursor-2 2.35s 720ms cubic-bezier(.22,1,.36,1) both; }
-.armoryx-swarm__cursor--3 { animation: armoryx-cursor-3 2.55s 800ms cubic-bezier(.22,1,.36,1) both; }
-.armoryx-swarm__cursor--4 { animation: armoryx-cursor-4 2.3s 760ms cubic-bezier(.22,1,.36,1) both; }
-.armoryx-swarm__cursor--5 { animation: armoryx-cursor-5 2.45s 880ms cubic-bezier(.22,1,.36,1) both; }
-.armoryx-swarm__measure {
-  position:absolute;
-  z-index:3;
-  opacity:0;
-  background:rgba(255,48,48,.8);
-  animation:armoryx-measure-in 1s 1.7s both;
-}
-.armoryx-swarm__measure--x { left:8%; right:8%; top:34%; height:1px; }
-.armoryx-swarm__measure--y { top:12%; bottom:12%; left:50%; width:1px; background:rgba(255,255,255,.35); }
+.armoryx-swarm__loader-pending { height:1px; width:30%; background:#fff; animation:armoryx-loader-pending 1.6s ease-in-out infinite alternate; }
+.armoryx-swarm__loader-ready { height:1px; width:100%; background:#fff; box-shadow:0 0 5px rgba(255,255,255,.5); }
+.armoryx-swarm__loader-ready::after { content:""; float:right; width:5px; height:5px; margin-top:-2px; border-radius:50%; background:#ff3030; box-shadow:0 0 8px #ff3030; }
+.armoryx-swarm.is-ready .armoryx-swarm__rings { opacity:.72; transition:opacity 500ms; }
+.armoryx-swarm.is-ready .armoryx-swarm__terminal,
+.armoryx-swarm.is-ready .armoryx-swarm__panels,
+.armoryx-swarm.is-ready .armoryx-swarm__streams { opacity:0; transition:opacity 300ms; }
+.armoryx-swarm.is-ready .armoryx-swarm__logo { animation-delay:120ms; }
+.armoryx-swarm.is-ready .armoryx-swarm__rule { animation-delay:420ms; }
+.armoryx-swarm.is-ready .armoryx-swarm__status { animation-delay:520ms; }
 
-@keyframes armoryx-wordmark-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@keyframes armoryx-wordmark-reveal-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
-@keyframes armoryx-snapshot-in { to { opacity:.72; } }
-@keyframes armoryx-layout-sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@keyframes armoryx-text-sweep { to { clip-path: inset(0); } }
-@keyframes armoryx-guide-in { 20% { opacity:1; } 75% { opacity:.65; } 100% { opacity:.15; } }
-@keyframes armoryx-measure-in { 20%,80% { opacity:.55; } 100% { opacity:.12; } }
-@keyframes armoryx-cursor-blink { 50% { opacity:0; } }
-@keyframes armoryx-cursor-1 { 0%{left:-5%;top:85%;opacity:0}15%{opacity:1}45%{left:38%;top:49%}75%{left:22%;top:31%}100%{left:12%;top:15%;opacity:0} }
-@keyframes armoryx-cursor-2 { 0%{left:105%;top:78%;opacity:0}15%{opacity:1}48%{left:62%;top:52%}76%{left:78%;top:28%}100%{left:91%;top:18%;opacity:0} }
-@keyframes armoryx-cursor-3 { 0%{left:8%;top:-5%;opacity:0}15%{opacity:1}50%{left:48%;top:48%}78%{left:52%;top:67%}100%{left:72%;top:82%;opacity:0} }
-@keyframes armoryx-cursor-4 { 0%{left:92%;top:-5%;opacity:0}15%{opacity:1}48%{left:55%;top:43%}78%{left:31%;top:73%}100%{left:18%;top:88%;opacity:0} }
-@keyframes armoryx-cursor-5 { 0%{left:50%;top:105%;opacity:0}15%{opacity:1}52%{left:50%;top:50%}78%{left:68%;top:55%}100%{left:88%;top:72%;opacity:0} }
+@keyframes armoryx-log-in { to { opacity:.78; transform:translateX(0); } }
+@keyframes armoryx-panel-cycle {
+  0% { opacity:0; transform:scale(.82) translateY(16px); }
+  22%,68% { opacity:.78; transform:scale(1) translateY(0); }
+  100% { opacity:0; transform:scale(.72) translate(10px,-24px); }
+}
+@keyframes armoryx-streams-in { to { opacity:.8; } }
+@keyframes armoryx-stream-fall { from { transform:translateY(-20vh); } to { transform:translateY(140vh); } }
+@keyframes armoryx-ring-spin { to { transform:rotate(360deg); } }
+@keyframes armoryx-orbit-1 { to { transform:rotate(360deg) translateX(clamp(115px,19vw,215px)); } }
+@keyframes armoryx-orbit-2 { to { transform:rotate(360deg) translateX(clamp(90px,16vw,175px)); } }
+@keyframes armoryx-wordmark-reveal { to { opacity:1; transform:scale(1); } }
+@keyframes armoryx-rule-in { to { opacity:.7; transform:scaleX(1); } }
+@keyframes armoryx-status-in { to { opacity:.9; } }
+@keyframes armoryx-loader-pending { from { transform:translateX(-20%); } to { transform:translateX(235%); } }
 
 /* Scroll-triggered text reveal: elements start hidden and rise in
    once the Reveal wrapper adds .is-in via the intersection observer. */
@@ -187,17 +132,15 @@ body {
     scroll-behavior: auto;
   }
   .armoryx-swarm,
-  .armoryx-swarm__host,
+  .armoryx-swarm * { animation: none !important; transition: none !important; }
+  .armoryx-swarm__terminal,
+  .armoryx-swarm__panels,
+  .armoryx-swarm__streams,
+  .armoryx-swarm__particles { display:none; }
   .armoryx-swarm__logo,
-  .armoryx-swarm__guide,
-  .armoryx-swarm__cursor,
-  .armoryx-swarm__measure {
-    animation: none;
-    transition: none;
-  }
-  .armoryx-swarm__host { opacity: .72; }
-  .armoryx-swarm__logo { clip-path: inset(0); opacity: 1; top: 50%; }
-  .armoryx-swarm__cursor { display: none; }
+  .armoryx-swarm__rule,
+  .armoryx-swarm__status { opacity:1; transform:none; }
+  .armoryx-swarm__rings { opacity:.72; }
   .reveal {
     opacity: 1;
     transform: none;
