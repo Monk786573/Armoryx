@@ -57,7 +57,7 @@
 .boot-preview__barlogo b { color:#ff3030; }
 .boot-preview__caption { margin-top:13px; color:rgba(255,255,255,.75); font-size:9px; letter-spacing:.23em; }
 .boot-preview__caption i { display:inline-block; width:5px; height:5px; border-radius:50%; background:#ff3030; margin-right:8px; vertical-align:1px; box-shadow:0 0 8px #ff3030; }
-.boot-preview.is-exiting { animation:boot-loader-exit .9s ease forwards; }
+.boot-preview.is-exiting { animation:boot-loader-exit .6s ease forwards; }
 .boot-preview.is-exiting .boot-preview__wordmark { animation:boot-wordmark-out .65s cubic-bezier(.7,0,.84,0) forwards; }
 .boot-preview.is-exiting .boot-preview__armory { animation:boot-armory-out .65s cubic-bezier(.7,0,.84,0) forwards; }
 .boot-preview.is-exiting .boot-preview__x { animation:boot-x-out .65s cubic-bezier(.7,0,.84,0) forwards; }

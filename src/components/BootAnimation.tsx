@@ -27,6 +27,7 @@ export default function BootAnimation({ onDone }: BootAnimationProps) {
   const [fallback, setFallback] = useState(false);
   const [exiting, setExiting] = useState(false);
   const completionStarted = useRef(false);
+  const doneTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const update = () => {
@@ -47,12 +48,18 @@ export default function BootAnimation({ onDone }: BootAnimationProps) {
   }, []);
 
   useEffect(() => {
+    return () => {
+      if (doneTimer.current !== undefined) window.clearTimeout(doneTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
     if (completionStarted.current) return;
-    if (!fallback && (!appReady || phase < 1)) return;
+    if (!fallback && !appReady) return;
+    if (phase < 0.76) return;
     completionStarted.current = true;
     setExiting(true);
-    const doneTimer = window.setTimeout(onDone, 900);
-    return () => window.clearTimeout(doneTimer);
+    doneTimer.current = window.setTimeout(onDone, 600);
   }, [appReady, fallback, onDone, phase]);
 
   useEffect(() => {
