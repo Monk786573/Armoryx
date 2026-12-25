@@ -5,6 +5,7 @@ import Reveal from "@/components/Reveal";
 import ChatPage from "@/components/ChatPage";
 import BootAnimation from "@/components/BootAnimation";
 import MonitorStage from "@/components/MonitorStage";
+import CyberGlobeBackground from "@/components/CyberGlobeBackground";
 
 type Theme = "dark" | "light";
 
@@ -364,6 +365,7 @@ function App() {
         }`}
       >
         <TubesBackground theme={theme} diving={heroDive} sceneStep={workflowStep} />
+        <CyberGlobeBackground />
 
         {/* nav */}
         <header className="fixed inset-x-0 top-0 z-40 border-b border-fg/10 bg-bg/85">
