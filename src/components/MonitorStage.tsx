@@ -97,27 +97,23 @@ export default function MonitorStage({ activeStep, mode = "workflow" }: MonitorS
         if (screenContext) {
           screenContext.fillStyle = "#000000";
           screenContext.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
-          screenContext.strokeStyle = "rgba(255,255,255,.16)";
-          screenContext.lineWidth = 2;
-          for (let x = 0; x < screenCanvas.width; x += 64) {
-            screenContext.beginPath();
-            screenContext.moveTo(x, 0);
-            screenContext.lineTo(x, screenCanvas.height);
-            screenContext.stroke();
-          }
-          for (let y = 0; y < screenCanvas.height; y += 64) {
-            screenContext.beginPath();
-            screenContext.moveTo(0, y);
-            screenContext.lineTo(screenCanvas.width, y);
-            screenContext.stroke();
-          }
-          screenContext.fillStyle = "#FF3030";
-          screenContext.fillRect(0, 0, 18, screenCanvas.height);
+          screenContext.fillStyle = "rgba(255,48,48,.025)";
+          screenContext.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
           screenContext.fillStyle = "#FFFFFF";
-          screenContext.font = "700 68px monospace";
-          screenContext.fillText("ARMORYX", 72, 112);
-          screenContext.font = "400 28px monospace";
-          screenContext.fillText("INCIDENT INTELLIGENCE", 72, 166);
+          screenContext.font = "400 22px monospace";
+          screenContext.fillText("ARMORYX://SYSTEM", 54, 56);
+          screenContext.fillStyle = "#FF3030";
+          screenContext.font = "400 25px monospace";
+          const terminalLines = [
+            "initializing incident interface...",
+            "[ OK ] evidence workspace mounted",
+            "[ OK ] source registry reachable",
+            "[ OK ] timeline engine ready",
+            "awaiting input_",
+          ];
+          terminalLines.forEach((line, index) => {
+            screenContext.fillText(line, 54, 132 + index * 47);
+          });
         }
 
         const screenTexture = new THREE.CanvasTexture(screenCanvas);
@@ -135,6 +131,20 @@ export default function MonitorStage({ activeStep, mode = "workflow" }: MonitorS
         );
         neck.position.set(0, -1.02, -0.08);
         monitorGroup.add(neck);
+
+        const chin = new THREE.Mesh(
+          new THREE.BoxGeometry(6.2, 0.18, 0.19),
+          darkSilver,
+        );
+        chin.position.set(0, -0.61, 0.08);
+        monitorGroup.add(chin);
+
+        const led = new THREE.Mesh(
+          new THREE.SphereGeometry(0.035, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xff3030 }),
+        );
+        led.position.set(2.72, -0.61, 0.19);
+        monitorGroup.add(led);
 
         const foot = new THREE.Mesh(
           new THREE.BoxGeometry(3.52, 0.13, 0.92),
@@ -220,12 +230,12 @@ export default function MonitorStage({ activeStep, mode = "workflow" }: MonitorS
           monitorGroup.rotation.z += (targetOrientation.z - monitorGroup.rotation.z) * smoothing;
           if (mode === "hero") {
             const eased = heroProgress * heroProgress * (3 - 2 * heroProgress);
-            camera.position.z = THREE.MathUtils.lerp(8.2, 3.15, eased);
+            camera.position.z = THREE.MathUtils.lerp(8.2, 1.18, eased);
             camera.position.y = THREE.MathUtils.lerp(0.15, 0.08, eased);
             monitorGroup.position.y =
               THREE.MathUtils.lerp(-0.02, 0.12, eased) +
               Math.sin(performance.now() / 1700) * (window.innerWidth < 768 ? 0.015 : 0.035);
-            monitorGroup.scale.setScalar(THREE.MathUtils.lerp(1, 1.34, eased));
+            monitorGroup.scale.setScalar(THREE.MathUtils.lerp(1, 2.18, eased));
           } else {
             monitorGroup.position.y =
               -0.02 + Math.sin(performance.now() / 1700) * (window.innerWidth < 768 ? 0.015 : 0.035);
