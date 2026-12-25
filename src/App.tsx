@@ -4,6 +4,7 @@ import TubesBackground from "@/components/TubesBackground";
 import Reveal from "@/components/Reveal";
 import ChatPage from "@/components/ChatPage";
 import BootAnimation from "@/components/BootAnimation";
+import MonitorStage from "@/components/MonitorStage";
 
 type Theme = "dark" | "light";
 
@@ -198,6 +199,23 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const updateHeroDive = () => {
+      const hero = document.querySelector<HTMLElement>(".armoryx-hero");
+      if (!hero) return;
+      const progress = Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / (hero.offsetHeight * 0.72)));
+      hero.style.setProperty("--hero-dive-progress", String(progress));
+      const content = hero.querySelector<HTMLElement>(".armoryx-hero__content");
+      if (content) {
+        content.style.opacity = String(1 - progress * 1.15);
+        content.style.transform = `translateY(${-progress * 28}px)`;
+      }
+    };
+    updateHeroDive();
+    window.addEventListener("scroll", updateHeroDive, { passive: true });
+    return () => window.removeEventListener("scroll", updateHeroDive);
+  }, []);
+
+  useEffect(() => {
     const lenis = new Lenis({
       smoothWheel: true,
       syncTouch: true,
@@ -237,6 +255,91 @@ function App() {
     );
     panels.forEach((panel) => observer.observe(panel));
     return () => observer.disconnect();
+  }, [chatRoute]);
+
+  useEffect(() => {
+    if (chatRoute) return;
+
+    type GsapWindow = Window & {
+      gsap?: {
+        registerPlugin: (plugin: unknown) => void;
+        timeline: (options?: Record<string, unknown>) => {
+          fromTo: (...args: unknown[]) => unknown;
+          set: (...args: unknown[]) => unknown;
+          to: (...args: unknown[]) => unknown;
+        };
+        context: (callback: () => void) => { revert: () => void };
+      };
+      ScrollTrigger?: unknown;
+    };
+
+    const win = window as GsapWindow;
+    let context: { revert: () => void } | null = null;
+    let cancelled = false;
+    const loadScript = (src: string) => {
+      const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+      if (existing) {
+        return existing.dataset.loaded === "true"
+          ? Promise.resolve()
+          : new Promise<void>((resolve, reject) => {
+              existing.addEventListener("load", () => resolve(), { once: true });
+              existing.addEventListener("error", () => reject(new Error(`Unable to load ${src}`)), { once: true });
+            });
+      }
+      return new Promise<void>((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.async = true;
+        script.onload = () => {
+          script.dataset.loaded = "true";
+          resolve();
+        };
+        script.onerror = () => reject(new Error(`Unable to load ${src}`));
+        document.head.appendChild(script);
+      });
+    };
+
+    loadScript("https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js")
+      .then(() => loadScript("https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"))
+      .then(() => {
+        if (cancelled) return;
+        const gsap = win.gsap;
+        if (!gsap || !win.ScrollTrigger) return;
+        gsap.registerPlugin(win.ScrollTrigger);
+        context = gsap.context(() => {
+          const solution = document.querySelector("#solution");
+          const panels = [...document.querySelectorAll<HTMLElement>("[data-workflow-panel]")];
+          if (!solution || !panels.length) return;
+          gsap.timeline({
+            scrollTrigger: {
+              trigger: solution,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          });
+          panels.forEach((panel, index) => {
+            if (!win.ScrollTrigger) return;
+            const ScrollTriggerCtor = win.ScrollTrigger as {
+              create: (options: Record<string, unknown>) => unknown;
+            };
+            ScrollTriggerCtor.create({
+              trigger: panel,
+              start: "top 58%",
+              end: "bottom 42%",
+              onEnter: () => setWorkflowStep(index),
+              onEnterBack: () => setWorkflowStep(index),
+            });
+          });
+        });
+      })
+      .catch((error) => console.warn("GSAP ScrollTrigger unavailable.", error));
+
+    return () => {
+      cancelled = true;
+      context?.revert();
+    };
   }, [chatRoute]);
 
   if (chatRoute) return <ChatPage />;
@@ -289,7 +392,10 @@ function App() {
           <section className="armoryx-hero relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center">
             <div className="armoryx-hero__grid" aria-hidden="true" />
             <div className="armoryx-hero__crosshair" aria-hidden="true" />
-            <div className="relative z-10 flex flex-col items-center">
+            <div className="armoryx-hero-monitor" aria-hidden="true">
+              <MonitorStage activeStep={0} mode="hero" />
+            </div>
+            <div className="armoryx-hero__content relative z-10 flex flex-col items-center">
               <Reveal>
                 <p className="mb-8 font-mono text-[11px] uppercase tracking-[0.4em] text-fg/40">
                   INCIDENT INTELLIGENCE // ACTIVE
@@ -364,13 +470,9 @@ function App() {
           {/* solution */}
           <section id="solution" className="relative z-10 border-y border-fg/10 bg-black/35">
             <div className="mx-auto grid max-w-6xl md:grid-cols-[minmax(0,1fr)_minmax(320px,.78fr)]">
-              <div className="hidden md:block">
-                <div className="sticky top-0 flex h-screen items-center px-6">
-                  <div className="armoryx-workflow-visual" aria-hidden="true">
-                    <div className="armoryx-workflow-visual__ring" />
-                    <div className="armoryx-workflow-visual__core">{String(workflowStep + 1).padStart(2, "0")}</div>
-                    <p>{WORKFLOW[workflowStep][2]}</p>
-                  </div>
+              <div className="md:block">
+                <div className="flex items-center px-6 py-12 md:sticky md:top-0 md:h-screen md:py-0">
+                  <MonitorStage activeStep={workflowStep} />
                 </div>
               </div>
               <div className="px-6 py-24 md:py-[20vh]">
