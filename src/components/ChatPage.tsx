@@ -1,5 +1,6 @@
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Menu, Plus, Send, ShieldCheck, X } from "lucide-react";
+import { useAuth } from "@/auth/AuthProvider";
 
 type ChatMessage = {
   id: string;
@@ -54,9 +55,10 @@ function demoResponse(message: string) {
 }
 
 export default function ChatPage() {
+  const { user, loading, signInWithGoogle, signOut } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "[]");
       return Array.isArray(saved) ? saved : [];
     } catch {
       return [];
@@ -72,7 +74,7 @@ export default function ChatPage() {
   const active = conversations.find((conversation) => conversation.id === activeId) || null;
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
   }, [conversations]);
 
   useEffect(() => {
@@ -159,6 +161,42 @@ export default function ChatPage() {
     window.location.hash = "";
   };
 
+  if (loading) {
+    return (
+      <div className="flex h-[100dvh] items-center justify-center bg-black text-white">
+        <span className="font-mono text-xs uppercase tracking-[0.25em] text-white/60">Checking session</span>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="flex min-h-[100dvh] items-center justify-center bg-black px-6 text-white">
+        <div className="w-full max-w-md border border-white/15 p-8 text-center">
+          <ShieldCheck className="mx-auto h-8 w-8 text-[#FF3030]" />
+          <h1 className="mt-5 text-2xl font-medium">Sign in to ArmoryX</h1>
+          <p className="mt-3 text-sm leading-relaxed text-white/55">
+            Google Sign-In is required to access protected incident workspace features.
+          </p>
+          <button
+            type="button"
+            onClick={() => void signInWithGoogle()}
+            className="mt-8 w-full border border-white/30 px-5 py-3 font-mono text-xs uppercase tracking-[0.18em] hover:border-[#FF3030] hover:text-[#FF3030]"
+          >
+            Continue with Google
+          </button>
+          <button
+            type="button"
+            onClick={goHome}
+            className="mt-5 font-mono text-[10px] uppercase tracking-[0.18em] text-white/45 hover:text-white"
+          >
+            Return home
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <div className="flex h-[100dvh] overflow-hidden bg-black text-white">
       {sidebarOpen && (
@@ -180,6 +218,13 @@ export default function ChatPage() {
           </button>
           <button className="md:hidden" onClick={() => setSidebarOpen(false)} aria-label="Close sidebar">
             <X className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/45 hover:text-[#FF3030]"
+          >
+            Sign out
           </button>
         </div>
         <div className="p-3">

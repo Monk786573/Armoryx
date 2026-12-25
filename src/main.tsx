@@ -7,10 +7,13 @@ import '@fontsource/onest/500.css';
 import '@fontsource/jetbrains-mono/300.css';
 import '@fontsource/jetbrains-mono/400.css';
 import 'lenis/dist/lenis.css';
+import { AuthProvider } from './auth/AuthProvider';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </StrictMode>
 );

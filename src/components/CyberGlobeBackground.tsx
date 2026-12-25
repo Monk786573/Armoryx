@@ -70,7 +70,7 @@ export default function CyberGlobeBackground() {
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x000000);
         const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-        camera.position.set(0, 0.15, 7.8);
+        camera.position.set(0, 0.15, 8.7);
 
         renderer = new THREE.WebGLRenderer({
           alpha: false,
@@ -84,10 +84,10 @@ export default function CyberGlobeBackground() {
         host.appendChild(renderer.domElement);
 
         const globe = new THREE.Group();
-        globe.position.set(0, -2.15, 0);
+        globe.position.set(0, -2.08, 0);
         scene.add(globe);
 
-        const radius = 2.42;
+        const radius = 2.22;
         const particlePositions: number[] = [];
         const particleColors: number[] = [];
         const lowPower = window.innerWidth < 768 || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
@@ -101,7 +101,7 @@ export default function CyberGlobeBackground() {
           const point = latLonToVector(lat, lon, radius);
           particlePositions.push(point.x, point.y, point.z);
           const colorMix = Math.random();
-          particleColors.push(1, 0.12 + colorMix * 0.1, 0.12);
+          particleColors.push(1, 0.035 + colorMix * 0.055, 0.035);
         }
 
         const particleGeometry = new THREE.BufferGeometry();
@@ -228,6 +228,10 @@ export default function CyberGlobeBackground() {
           if (!width || !height) return;
           renderer.setSize(width, height, false);
           camera.aspect = width / height;
+          const isNarrow = width / height < 1;
+          camera.position.z = isNarrow ? 10.8 : 8.7;
+          globe.position.y = isNarrow ? -1.72 : -2.08;
+          globe.scale.setScalar(isNarrow ? 0.92 : 1);
           camera.updateProjectionMatrix();
         };
         resizeObserver = new ResizeObserver(resize);
