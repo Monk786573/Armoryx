@@ -20,38 +20,38 @@ const LIB_URL =
 /** Tube palettes are restricted to the ArmoryX palette. */
 const TUBE_SETS: Record<"dark" | "light", string[][]> = {
   dark: [
-    ["#00D4FF", "#176BFF", "#35F2C2"],
-    ["#F3F7FF", "#00D4FF", "#176BFF"],
-    ["#35F2C2", "#00D4FF", "#94A3B8"],
-    ["#176BFF", "#35F2C2", "#F3F7FF"],
+    ["#FF3030", "#FFFFFF", "#000000"],
+    ["#FFFFFF", "#FF3030", "#FFFFFF"],
+    ["#000000", "#FFFFFF", "#FF3030"],
+    ["#FF3030", "#000000", "#FFFFFF"],
   ],
   light: [
-    ["#00D4FF", "#176BFF", "#35F2C2"],
-    ["#F3F7FF", "#00D4FF", "#176BFF"],
-    ["#35F2C2", "#00D4FF", "#94A3B8"],
+    ["#FF3030", "#FFFFFF", "#000000"],
+    ["#FFFFFF", "#FF3030", "#FFFFFF"],
+    ["#000000", "#FFFFFF", "#FF3030"],
   ],
 };
 
 const LIGHT_SETS: Record<"dark" | "light", string[][]> = {
   dark: [
-    ["#F3F7FF", "#00D4FF", "#176BFF", "#35F2C2"],
-    ["#00D4FF", "#F3F7FF", "#94A3B8", "#176BFF"],
-    ["#35F2C2", "#94A3B8", "#00D4FF", "#176BFF"],
+    ["#FFFFFF", "#FF3030", "#FFFFFF", "#000000"],
+    ["#FF3030", "#FFFFFF", "#FFFFFF", "#FF3030"],
+    ["#FFFFFF", "#000000", "#FF3030", "#FFFFFF"],
   ],
   light: [
-    ["#F3F7FF", "#00D4FF", "#176BFF", "#35F2C2"],
-    ["#35F2C2", "#F3F7FF", "#94A3B8", "#00D4FF"],
+    ["#FFFFFF", "#FF3030", "#FFFFFF", "#000000"],
+    ["#FFFFFF", "#FF3030", "#FFFFFF", "#FF3030"],
   ],
 };
 
 const INITIAL = {
   dark: {
-    tubes: ["#00D4FF", "#176BFF", "#35F2C2"],
-    lights: ["#F3F7FF", "#00D4FF", "#176BFF", "#35F2C2"],
+    tubes: ["#FF3030", "#FFFFFF", "#000000"],
+    lights: ["#FFFFFF", "#FF3030", "#FFFFFF", "#000000"],
   },
   light: {
-    tubes: ["#00D4FF", "#176BFF", "#35F2C2"],
-    lights: ["#F3F7FF", "#00D4FF", "#176BFF", "#35F2C2"],
+    tubes: ["#FF3030", "#FFFFFF", "#000000"],
+    lights: ["#FFFFFF", "#FF3030", "#FFFFFF", "#000000"],
   },
 } as const;
 
@@ -60,7 +60,15 @@ const pick = <T,>(arr: T[]): T => arr[Math.random() * arr.length | 0];
 /** Fixed, full-viewport neon-tube 3D background (threejs-components tubes1). */
 type Theme = "dark" | "light";
 
-export default function TubesBackground({ theme }: { theme: Theme }) {
+export default function TubesBackground({
+  theme,
+  diving = false,
+  sceneStep = 0,
+}: {
+  theme: Theme;
+  diving?: boolean;
+  sceneStep?: number;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const appRef = useRef<TubesApp | null>(null);
   const themeRef = useRef<Theme>(theme);
@@ -272,8 +280,17 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
     app.tubes.setLightsColors?.([...start.lights]);
   }, [theme]);
 
+  useEffect(() => {
+    const app = appRef.current;
+    if (!app?.tubes) return;
+    const set = TUBE_SETS[themeRef.current][sceneStep % TUBE_SETS[themeRef.current].length];
+    const lightSet = LIGHT_SETS[themeRef.current][sceneStep % LIGHT_SETS[themeRef.current].length];
+    app.tubes.setColors?.([...set]);
+    app.tubes.setLightsColors?.([...lightSet]);
+  }, [sceneStep]);
+
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050914]">
+    <div className={`pointer-events-none fixed inset-0 z-0 overflow-hidden bg-black ${diving ? "is-diving" : ""}`}>
       <canvas
         ref={canvasRef}
         aria-hidden="true"
@@ -281,9 +298,9 @@ export default function TubesBackground({ theme }: { theme: Theme }) {
       />
       {fallback && (
         <div className="armoryx-css-fallback absolute inset-0" aria-hidden="true">
-          <i className="armoryx-orb armoryx-orb-cyan" />
-          <i className="armoryx-orb armoryx-orb-blue" />
-          <i className="armoryx-orb armoryx-orb-green" />
+          <i className="armoryx-orb armoryx-orb-red" />
+          <i className="armoryx-orb armoryx-orb-white" />
+          <i className="armoryx-orb armoryx-orb-shadow" />
         </div>
       )}
     </div>
