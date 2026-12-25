@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>ArmoryX — Boot Animation Preview</title>
+<style>
+  :root { color-scheme: dark; --black:#000; --white:#fff; --red:#ff3030; }
+  * { box-sizing:border-box; }
+  html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#000; color:#fff; font-family:Consolas,"Courier New",monospace; }
+  #stage { position:relative; width:100%; height:100%; min-height:420px; overflow:hidden; isolation:isolate; background:#000; }
+  #fx { position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+  .vignette { position:absolute; inset:0; z-index:2; pointer-events:none; background:radial-gradient(ellipse at center,transparent 32%,rgba(0,0,0,.55) 100%); }
+  #terminal { position:absolute; inset:7% 5%; z-index:3; opacity:0; overflow:hidden; color:rgba(255,255,255,.82); font-size:clamp(9px,.9vw,13px); line-height:1.48; text-shadow:0 0 8px rgba(255,255,255,.22); transition:opacity .5s ease; }
+  #terminal.visible { opacity:.88; }
+  #terminal .line { white-space:pre; overflow:hidden; height:1.5em; }
+  #terminal .ok { color:#fff; }
+  #terminal .warn { color:#ff7777; }
+  #terminal .cursor { display:inline-block; width:.65em; height:1em; vertical-align:-.12em; background:#fff; animation:blink .8s steps(1) infinite; }
+  @keyframes blink { 50%{opacity:0;} }
+  #panels { position:absolute; inset:0; z-index:4; pointer-events:none; }
+  .panel { position:absolute; width:min(310px,35vw); min-height:116px; padding:12px 13px; border:1px solid rgba(255,255,255,.58); background:rgba(0,0,0,.86); box-shadow:0 0 22px rgba(255,255,255,.08); color:rgba(255,255,255,.88); font-size:clamp(8px,.76vw,11px); line-height:1.45; opacity:0; transform:translate3d(0,24px,0) scale(.96); transition:opacity .5s ease,transform .8s cubic-bezier(.2,.8,.2,1); }
+  .panel.show { opacity:.95; transform:translate3d(0,0,0) scale(1); }
+  .panel:before { content:attr(data-title); display:block; margin:-2px 0 8px; padding-bottom:5px; border-bottom:1px solid rgba(255,255,255,.32); color:#fff; letter-spacing:.12em; }
+  .panel span { display:block; white-space:nowrap; overflow:hidden; }
+  #brand { position:absolute; z-index:7; left:50%; top:43%; width:min(560px,90vw); transform:translate(-50%,-50%); opacity:0; text-align:center; pointer-events:none; }
+  #brand.reveal { animation:brandReveal 1.25s cubic-bezier(.16,1,.3,1) forwards; }
+  #brand.exit { animation:brandExit .9s cubic-bezier(.7,0,.84,0) forwards; }
+  @keyframes brandReveal { 0%{opacity:0;clip-path:inset(0 50% 0 50%);filter:blur(9px);transform:translate(-50%,-46%) scale(.9)} 65%{opacity:1;filter:blur(0);clip-path:inset(0 0 0 0)} 100%{opacity:1;transform:translate(-50%,-50%) scale(1);clip-path:inset(0 0 0 0)} }
+  @keyframes brandExit { to{opacity:0;clip-path:inset(0 50% 0 50%);filter:blur(8px);transform:translate(-50%,-54%) scale(.94)} }
+  .wordmark { position:relative; display:inline-flex; align-items:baseline; font-family:Arial,Helvetica,sans-serif; font-size:clamp(43px,8vw,82px); line-height:1; font-weight:800; letter-spacing:-.075em; text-shadow:0 0 18px rgba(255,255,255,.16); }
+  .wordmark .x { color:var(--red); margin-left:.035em; text-shadow:0 0 18px rgba(255,48,48,.35); }
+  .rings { position:absolute; left:50%; top:50%; width:clamp(210px,34vw,360px); aspect-ratio:1; transform:translate(-50%,-50%); pointer-events:none; }
+  .ring { position:absolute; border:1px solid rgba(255,255,255,.42); border-radius:50%; inset:0; }
+  .ring.r2 { inset:8%; border-style:dashed; border-color:rgba(255,255,255,.65); animation:spin 24s linear infinite; }
+  .ring.r3 { inset:17%; border-style:dotted; border-color:rgba(255,255,255,.32); animation:spin 32s linear infinite reverse; }
+  .ring:after { content:""; position:absolute; width:5px; height:5px; left:50%; top:-3px; background:#fff; border-radius:50%; box-shadow:0 0 10px #fff; }
+  .ring.r2:after { background:var(--red); box-shadow:0 0 10px var(--red); }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  #online { margin:18px auto 0; width:max-content; max-width:85vw; font-size:clamp(9px,1.1vw,12px); letter-spacing:.42em; padding-left:.42em; color:#fff; opacity:0; transition:opacity .6s ease; }
+  #online.show { opacity:1; }
+  #rule { width:min(230px,54vw); height:1px; margin:15px auto 0; background:linear-gradient(90deg,transparent,#fff 18%,#fff 82%,transparent); opacity:0; transition:opacity .5s ease; }
+  #rule.show { opacity:.75; }
+  #loader { position:absolute; z-index:8; top:calc(43% + clamp(125px,18vw,185px)); left:50%; transform:translateX(-50%); width:min(340px,68vw); opacity:0; transition:opacity .8s ease; text-align:center; }
+  #loader.show { opacity:1; }
+  .bar { position:relative; height:2px; background:rgba(255,255,255,.22); overflow:visible; }
+  .barfill { height:100%; width:0%; background:#fff; box-shadow:0 0 9px rgba(255,255,255,.7); transition:width .12s linear; }
+  .barlogo { position:absolute; top:50%; left:0%; transform:translate(-50%,-50%); font:800 14px Arial,sans-serif; white-space:nowrap; letter-spacing:-.06em; text-shadow:0 0 8px rgba(255,255,255,.45); }
+  .barlogo b { color:var(--red); }
+  #loadcaption { margin-top:13px; color:rgba(255,255,255,.75); font-size:9px; letter-spacing:.23em; }
+  #statusdot { display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--red); margin-right:8px; vertical-align:1px; box-shadow:0 0 8px var(--red); }
+  #controls { position:absolute; z-index:20; right:18px; bottom:16px; display:flex; gap:8px; }
+  button { border:1px solid rgba(255,255,255,.32); color:#fff; background:rgba(0,0,0,.72); padding:8px 12px; font:11px Consolas,monospace; cursor:pointer; }
+  button:hover { border-color:#ff3030; color:#fff; }
+  #hint { position:absolute; z-index:10; left:18px; bottom:18px; color:rgba(255,255,255,.38); font-size:9px; letter-spacing:.12em; }
+  @media(max-width:650px) {
+    #terminal { inset:5% 3%; font-size:9px; }
+    .panel { width:42vw; padding:8px; font-size:8px; }
+    .panel.p3 { display:none; }
+    #brand { top:40%; }
+    #loader { top:calc(40% + 118px); }
+    .rings { width:210px; }
+    #hint { display:none; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    *,*:before,*:after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; transition-duration:.01ms!important; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="fx"></canvas>
+  <div class="vignette"></div>
+  <div id="terminal" aria-hidden="true"></div>
+  <div id="panels" aria-hidden="true">
+    <div class="panel p1" data-title="ARMORYX / CORE INITIALIZATION" style="left:7%;top:17%"><span> [ OK ] loading interface kernel</span><span> [ OK ] resolving visual modules</span><span> [ OK ] preparing render pipeline</span><span> [ OK ] checking application routes</span><span> [ OK ] initializing session layer</span></div>
+    <div class="panel p2" data-title="ARMORYX / MODULE STATUS" style="right:8%;top:22%"><span>core.interface ........ READY</span><span>core.motion ........... READY</span><span>security.sources ...... LOADED</span><span>evidence.workspace .... STANDBY</span><span>assistant.bridge ...... WAITING</span></div>
+    <div class="panel p3" data-title="ARMORYX / ENVIRONMENT" style="left:30%;bottom:15%"><span>scene.graph ........... BUILT</span><span>layout.system ......... ALIGNED</span><span>animation.queue ....... PREPARED</span><span>brand.identity ......... VERIFIED</span></div>
+  </div>
+  <div id="brand" aria-label="ArmoryX">
+    <div class="rings"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div></div>
+    <div class="wordmark"><span>Armory</span><span class="x">X</span></div>
+    <div id="rule"></div>
+    <div id="online">SYSTEM ONLINE</div>
+  </div>
+  <div id="loader">
+    <div class="bar"><div class="barfill" id="barfill"></div><div class="barlogo" id="barlogo">Armory<b>X</b></div></div>
+    <div id="loadcaption"><span id="statusdot"></span><span id="loadtext">INITIALIZING SYSTEM</span></div>
+  </div>
+  <div id="hint">ARMORYX // STANDALONE BOOT PREVIEW</div>
+  <div id="controls"><button id="replay">REPLAY</button><button id="skip">SKIP</button></div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('fx');
+  const ctx = canvas.getContext('2d', { alpha:true });
+  const terminal = document.getElementById('terminal');
+  const panels = [...document.querySelectorAll('.panel')];
+  const brand = document.getElementById('brand');
+  const online = document.getElementById('online');
+  const rule = document.getElementById('rule');
+  const loader = document.getElementById('loader');
+  const fill = document.getElementById('barfill');
+  const barlogo = document.getElementById('barlogo');
+  const loadtext = document.getElementById('loadtext');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W=0,H=0,DPR=1, raf=0, start=0, completed=false, particles=[], streams=[], logs=[], lastLog=0;
+  const duration = reduced ? 2 : 14.5;
+  const messages = [
+    '[    0.041] ARMORYX :: boot sequence initiated',
+    '[    0.084] core       :: loading interface runtime',
+    '[    0.126] graphics   :: preparing render context',
+    '[    0.173] motion     :: animation scheduler ready',
+    '[    0.219] routes     :: resolving application map',
+    '[    0.264] security   :: loading trusted source index',
+    '[    0.308] evidence   :: workspace engine standing by',
+    '[    0.351] session    :: checking local application state',
+    '[    0.397] layout     :: measuring viewport dimensions',
+    '[    0.441] modules    :: linking visual components',
+    '[    0.486] interface :: assembling primary experience',
+    '[    0.532] system     :: finalizing startup sequence'
+  ];
+  function resize(){
+    const rect=canvas.getBoundingClientRect(); DPR=Math.min(devicePixelRatio||1,1.5); W=rect.width; H=rect.height;
+    canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);
+    streams=Array.from({length:Math.max(12,Math.floor(W/34))},(_,i)=>({x:(i+.5)*W/Math.max(12,Math.floor(W/34)),y:Math.random()*H,speed:35+Math.random()*90,chars:Array.from({length:8+Math.floor(Math.random()*14)},()=>glyph()),alpha:.14+Math.random()*.32}));
+  }
+  function glyph(){return '01{}[]<>/\\=+-_'.charAt(Math.floor(Math.random()*15));}
+  function addLog(){
+    const line=document.createElement('div'); line.className='line';
+    line.textContent=messages[logs.length % messages.length]; terminal.appendChild(line); logs.push(line);
+    while(terminal.children.length>23) terminal.removeChild(terminal.firstChild);
+    terminal.scrollTop=terminal.scrollHeight;
+  }
+  function seedParticles(){
+    particles=[]; const count=Math.min(520,Math.max(180,Math.floor(W*H/2500)));
+    for(let i=0;i<count;i++) particles.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,size:.5+Math.random()*1.3,a:.15+Math.random()*.65,tx:W/2+(Math.random()-.5)*Math.min(210,W*.42),ty:H*.43+(Math.random()-.5)*Math.min(110,H*.2)});
+  }
+  function draw(t){
+    ctx.clearRect(0,0,W,H);
+    const phase=t/duration;
+    // Vertical character streams, increasing during the code-fragment phase.
+    const streamStrength=Math.max(0,Math.min(1,(phase-.17)/.22))*Math.max(0,1-(phase-.53)/.13);
+    if(streamStrength>0){
+      ctx.font='11px Consolas,monospace'; ctx.textAlign='center';
+      streams.forEach(s=>{s.y += s.speed*(1/60); if(s.y>H+180)s.y=-100; s.chars.forEach((c,j)=>{ctx.globalAlpha=streamStrength*s.alpha*(1-j/s.chars.length);ctx.fillStyle='#fff';ctx.fillText(c,s.x,s.y-j*13);});});
+      ctx.globalAlpha=1;
+    }
+    // Scattered code particles converge toward the central brand position.
+    const converge=Math.max(0,Math.min(1,(phase-.39)/.24));
+    const disperse=Math.max(0,1-Math.max(0,(phase-.68)/.11));
+    particles.forEach(p=>{
+      if(converge>0){const ease=converge*converge*(3-2*converge);p.x+=(p.tx-p.x)*.018*ease;p.y+=(p.ty-p.y)*.018*ease;}
+      else {p.x+=p.vx;p.y+=p.vy;}
+      if(p.x<0||p.x>W||p.y<0||p.y>H){p.x=Math.random()*W;p.y=Math.random()*H;}
+      let alpha=p.a*(phase<.4?.75:disperse);
+      if(alpha>.015){ctx.globalAlpha=alpha;ctx.fillStyle='#fff';ctx.fillRect(p.x,p.y,p.size,p.size);}
+    }); ctx.globalAlpha=1;
+    // Brief white/red particle sparkle around the centered reveal.
+    if(phase>.58&&phase<.82){
+      const pulse=(Math.sin(t*3)+1)/2; ctx.globalAlpha=.18+.25*pulse; ctx.strokeStyle='#ff3030';ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(W/2,H*.43,Math.min(W,H)*(.12+.012*pulse),0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+    }
+  }
+  function setPhase(t){
+    const p=t/duration;
+    if(p>.015) terminal.classList.add('visible');
+    if(p>.02 && t-lastLog>.37 && logs.length<messages.length){addLog();lastLog=t;}
+    if(p>.18) panels[0].classList.add('show');
+    if(p>.27) panels[1].classList.add('show');
+    if(p>.34) panels[2].classList.add('show');
+    if(p>.48){terminal.style.opacity='0';panels.forEach(el=>{el.style.opacity='0';el.style.transform+=' scale(.94)';});}
+    if(p>.60 && !brand.classList.contains('reveal')) brand.classList.add('reveal');
+    if(p>.72){rule.classList.add('show');online.classList.add('show');}
+    if(p>.76) loader.classList.add('show');
+    const load=Math.max(0,Math.min(100,((p-.76)/.21)*100));
+    fill.style.width=load+'%';barlogo.style.left=load+'%';
+    if(load<35)loadtext.textContent='INITIALIZING SYSTEM'; else if(load<72)loadtext.textContent='ASSEMBLING INTERFACE'; else if(load<100)loadtext.textContent='VERIFYING MODULES'; else loadtext.textContent='SYSTEM READY';
+    if(p>=1&&!completed){completed=true;loadtext.textContent='SYSTEM READY';}
+  }
+  function frame(now){
+    if(!start)start=now;
+    const t=Math.min((now-start)/1000,duration);
+    setPhase(t); draw(t);
+    if(t<duration)raf=requestAnimationFrame(frame);
+  }
+  function reset(){
+    cancelAnimationFrame(raf);start=0;completed=false;logs=[];lastLog=0;
+    terminal.innerHTML='';terminal.classList.remove('visible');terminal.style.opacity='';
+    panels.forEach(el=>{el.classList.remove('show');el.style.opacity='';el.style.transform='';});
+    brand.classList.remove('reveal','exit');online.classList.remove('show');rule.classList.remove('show');loader.classList.remove('show');
+    fill.style.width='0%';barlogo.style.left='0%';loadtext.textContent='INITIALIZING SYSTEM';
+    seedParticles();raf=requestAnimationFrame(frame);
+  }
+  document.getElementById('replay').addEventListener('click',reset);
+  document.getElementById('skip').addEventListener('click',()=>{
+    cancelAnimationFrame(raf);terminal.style.opacity='0';panels.forEach(el=>el.style.opacity='0');brand.classList.remove('exit');brand.classList.add('reveal');rule.classList.add('show');online.classList.add('show');loader.classList.add('show');fill.style.width='100%';barlogo.style.left='100%';loadtext.textContent='SYSTEM READY';draw(duration);completed=true;
+  });
+  window.addEventListener('resize',()=>{resize();seedParticles();});
+  resize();seedParticles();raf=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

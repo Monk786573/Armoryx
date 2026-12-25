@@ -1,149 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Lenis from "lenis";
 import { Moon, Sun } from "lucide-react";
 import TubesBackground from "@/components/TubesBackground";
 import Reveal from "@/components/Reveal";
 import ChatPage from "@/components/ChatPage";
+import BootAnimation from "@/components/BootAnimation";
 
 type Theme = "dark" | "light";
-
-/* ────────────────────────────────────────────── loader ── */
-
-function Loader({ onDone }: { onDone: () => void }) {
-  const [ready, setReady] = useState(document.readyState === "complete");
-  const [leaving, setLeaving] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const update = () => {
-      if (document.readyState === "complete") setReady(true);
-    };
-    update();
-    document.addEventListener("readystatechange", update);
-    window.addEventListener("load", update);
-    return () => {
-      document.removeEventListener("readystatechange", update);
-      window.removeEventListener("load", update);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const hold = window.setTimeout(() => setLeaving(true), reduceMotion ? 120 : 900);
-    const done = window.setTimeout(onDone, reduceMotion ? 120 : 1420);
-    return () => {
-      window.clearTimeout(hold);
-      window.clearTimeout(done);
-    };
-  }, [ready, onDone]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    let raf = 0;
-    let width = 0;
-    let height = 0;
-    const particles: Array<{ x: number; y: number; vx: number; vy: number; red: boolean; size: number }> = [];
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    const resetParticle = (particle: (typeof particles)[number], initial = false) => {
-      const angle = Math.random() * Math.PI * 2;
-      const radius = Math.max(width, height) * (initial ? 0.22 + Math.random() * 0.28 : 0.5);
-      particle.x = width / 2 + Math.cos(angle) * radius;
-      particle.y = height / 2 + Math.sin(angle) * radius;
-      particle.vx = 0;
-      particle.vy = 0;
-    };
-    resize();
-    const count = width < 600 ? 220 : navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 ? 420 : 680;
-    for (let i = 0; i < count; i += 1) {
-      const particle = { x: 0, y: 0, vx: 0, vy: 0, red: i % 13 === 0, size: i % 9 === 0 ? 1.8 : 1 };
-      resetParticle(particle, true);
-      particles.push(particle);
-    }
-    const draw = () => {
-      context.clearRect(0, 0, width, height);
-      const convergence = ready ? 0.003 : 0.0002;
-      particles.forEach((particle) => {
-        const dx = width / 2 - particle.x;
-        const dy = height / 2 - particle.y;
-        particle.vx += dx * convergence;
-        particle.vy += dy * convergence;
-        particle.vx *= 0.96;
-        particle.vy *= 0.96;
-        particle.x += particle.vx;
-        particle.y += particle.vy;
-        if (Math.abs(dx) + Math.abs(dy) < 18) resetParticle(particle);
-        context.fillStyle = particle.red ? "#ff3030" : "#ffffff";
-        context.globalAlpha = particle.red ? 0.7 : 0.55;
-        context.fillRect(particle.x, particle.y, particle.size, particle.size);
-      });
-      context.globalAlpha = 1;
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-    window.addEventListener("resize", resize);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-    };
-  }, [ready]);
-
-  const logs = [
-    "[00:00:00.018] ARMORYX/KERNEL  boot image mounted",
-    "[00:00:00.041]  OK  runtime interface initialized",
-    "[00:00:00.084]  OK  document subsystem attached",
-    "[00:00:00.121]  ..  loading armoryx modules",
-    "[00:00:00.166]  OK  navigation registry",
-    "[00:00:00.203]  OK  incident knowledge index",
-    "[00:00:00.248]  ..  connecting interface routes",
-  ];
-  const code = ["AX-CORE / 04", "if (system.ready)", "{", "  compose(interface);", "  await render();", "  publish(\"SYSTEM ONLINE\");", "}"];
-
-  return (
-    <div className={`armoryx-swarm fixed inset-0 z-50 overflow-hidden ${ready ? "is-ready" : ""} ${leaving ? "armoryx-swarm--leaving" : ""}`}>
-      <canvas ref={canvasRef} className="armoryx-swarm__particles" aria-hidden="true" />
-      <div className="armoryx-swarm__terminal" aria-hidden="true">
-        {logs.map((line, index) => <div key={line} style={{ animationDelay: `${index * 170}ms` }}>{line}</div>)}
-      </div>
-      <div className="armoryx-swarm__panels" aria-hidden="true">
-        {[0, 1, 2, 3].map((panel) => (
-          <div className={`armoryx-swarm__panel armoryx-swarm__panel--${panel + 1}`} key={panel}>
-            {code.map((line) => <div key={`${panel}-${line}`}>{line}</div>)}
-          </div>
-        ))}
-      </div>
-      <div className="armoryx-swarm__streams" aria-hidden="true">
-        {Array.from({ length: 14 }, (_, index) => <i key={index} style={{ left: `${(index * 17) % 100}%`, animationDelay: `${index * 90}ms` }} />)}
-      </div>
-      <div className="armoryx-swarm__core">
-        <div className="armoryx-swarm__rings" aria-hidden="true">
-          <i /><i /><i />
-          <b className="armoryx-swarm__orbit armoryx-swarm__orbit--1" />
-          <b className="armoryx-swarm__orbit armoryx-swarm__orbit--2" />
-        </div>
-        <div className="armoryx-swarm__logo" aria-label="ArmoryX"><span>Armory</span><b>X</b></div>
-        <div className="armoryx-swarm__rule" aria-hidden="true" />
-        <div className="armoryx-swarm__status">{ready ? "SYSTEM ONLINE" : "INITIALIZING"}</div>
-      </div>
-      <div className={`armoryx-swarm__loader ${ready ? "is-ready" : ""}`} role="progressbar" aria-label="Application loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={ready ? 100 : document.readyState === "interactive" ? 65 : 10}>
-        {ready ? <div className="armoryx-swarm__loader-ready" /> : <div className="armoryx-swarm__loader-pending" />}
-      </div>
-    </div>
-  );
-}
 
 /* ─────────────────────────────────────── content data ── */
 
@@ -293,7 +156,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-bg font-sans text-fg antialiased">
-      {!loaded && <Loader onDone={finishLoading} />}
+      {!loaded && <BootAnimation onDone={finishLoading} />}
 
       <div
         data-armoryx-page
