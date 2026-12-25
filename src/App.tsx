@@ -205,15 +205,6 @@ function App() {
       if (!hero) return;
       const progress = Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / (hero.offsetHeight * 0.72)));
       hero.style.setProperty("--hero-dive-progress", String(progress));
-      const screenTransition = hero.querySelector<HTMLElement>(".armoryx-screen-transition");
-      if (screenTransition) {
-        const entering = Math.min(1, Math.max(0, (progress - 0.72) / 0.28));
-        const heroBottom = hero.getBoundingClientRect().bottom;
-        const leaving = heroBottom < window.innerHeight * 0.5
-          ? Math.min(1, Math.max(0, heroBottom / (window.innerHeight * 0.5)))
-          : 1;
-        screenTransition.style.opacity = String(entering * leaving);
-      }
       const content = hero.querySelector<HTMLElement>(".armoryx-hero__content");
       if (content) {
         content.style.opacity = String(1 - progress * 1.15);
@@ -403,17 +394,6 @@ function App() {
           <section className="armoryx-hero relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center">
             <div className="armoryx-hero__grid" aria-hidden="true" />
             <div className="armoryx-hero__crosshair" aria-hidden="true" />
-            <div className="armoryx-hero-monitor" aria-hidden="true">
-              <MonitorStage activeStep={0} mode="hero" />
-            </div>
-            <div className="armoryx-screen-transition" aria-hidden="true">
-              <div className="armoryx-screen-transition__terminal">
-                <span>ARMORYX://SYSTEM</span>
-                <span>[ OK ] incident workspace ready</span>
-                <span>[ OK ] evidence pipeline ready</span>
-                <span>awaiting next step_</span>
-              </div>
-            </div>
             <div className="armoryx-hero__content relative z-10 flex flex-col items-center">
               <Reveal>
                 <p className="mb-8 font-mono text-[11px] uppercase tracking-[0.4em] text-fg/40">
