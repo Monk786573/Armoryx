@@ -25,6 +25,8 @@ export default function BootAnimation({ onDone }: BootAnimationProps) {
   const [phase, setPhase] = useState(0);
   const [appReady, setAppReady] = useState(document.readyState === "complete");
   const [fallback, setFallback] = useState(false);
+  const [exiting, setExiting] = useState(false);
+  const completionStarted = useRef(false);
 
   useEffect(() => {
     const update = () => {
@@ -45,14 +47,11 @@ export default function BootAnimation({ onDone }: BootAnimationProps) {
   }, []);
 
   useEffect(() => {
-    if (!fallback) return;
-    const doneTimer = window.setTimeout(onDone, 500);
-    return () => window.clearTimeout(doneTimer);
-  }, [fallback, onDone]);
-
-  useEffect(() => {
-    if (fallback || !appReady || phase < 1) return;
-    const doneTimer = window.setTimeout(onDone, 700);
+    if (completionStarted.current) return;
+    if (!fallback && (!appReady || phase < 1)) return;
+    completionStarted.current = true;
+    setExiting(true);
+    const doneTimer = window.setTimeout(onDone, 900);
     return () => window.clearTimeout(doneTimer);
   }, [appReady, fallback, onDone, phase]);
 
@@ -117,8 +116,8 @@ export default function BootAnimation({ onDone }: BootAnimationProps) {
           y: Math.random() * height,
           vx: (Math.random() - 0.5) * 0.4,
           vy: (Math.random() - 0.5) * 0.4,
-          tx: width / 2 + (Math.random() - 0.5) * Math.min(210, width * 0.42),
-          ty: height * 0.43 + (Math.random() - 0.5) * Math.min(110, height * 0.2),
+          tx: width / 2,
+          ty: height / 2,
           size: 0.5 + Math.random() * 1.3,
           alpha: 0.15 + Math.random() * 0.65,
         });
@@ -147,7 +146,7 @@ export default function BootAnimation({ onDone }: BootAnimationProps) {
           });
         });
       }
-      const converge = Math.max(0, Math.min(1, (timeline - 0.39) / 0.24));
+      const converge = Math.max(0, Math.min(1, (timeline - 0.39) / 0.10));
       const disperse = Math.max(0, 1 - Math.max(0, (timeline - 0.68) / 0.11));
       particles.forEach((particle) => {
         if (converge > 0) {
@@ -185,7 +184,7 @@ export default function BootAnimation({ onDone }: BootAnimationProps) {
   const status = progress >= 100 ? "SYSTEM READY" : progress < 35 ? "INITIALIZING SYSTEM" : progress < 72 ? "ASSEMBLING INTERFACE" : "VERIFYING MODULES";
 
   return (
-    <div className={`boot-preview ${fallback ? "boot-preview--fallback" : ""}`} role="status" aria-label="ArmoryX application loading">
+    <div className={`boot-preview ${fallback ? "boot-preview--fallback" : ""} ${exiting ? "is-exiting" : ""}`} role="status" aria-label="ArmoryX application loading">
       <canvas ref={canvasRef} className="boot-preview__fx" aria-hidden="true" />
       <div className="boot-preview__vignette" aria-hidden="true" />
       <div className={`boot-preview__terminal ${phase > 0.015 ? "is-visible" : ""}`} aria-hidden="true">
@@ -202,9 +201,9 @@ export default function BootAnimation({ onDone }: BootAnimationProps) {
           <span>scene.graph ........... BUILT</span><span>layout.system ......... ALIGNED</span><span>animation.queue ....... PREPARED</span><span>brand.identity ......... VERIFIED</span>
         </div>
       </div>
-      <div className={`boot-preview__brand ${phase > 0.60 ? "is-visible" : ""}`} aria-label="ArmoryX">
+      <div className={`boot-preview__brand ${phase > 0.49 ? "is-visible" : ""}`} aria-label="ArmoryX">
         <div className="boot-preview__rings" aria-hidden="true"><i /><i /><i /></div>
-        <div className="boot-preview__wordmark"><span>Armory</span><b>X</b></div>
+        <div className="boot-preview__wordmark"><span className="boot-preview__armory">Armory</span><b className="boot-preview__x">X</b></div>
         <div className={`boot-preview__rule ${phase > 0.72 ? "is-visible" : ""}`} />
         <div className={`boot-preview__online ${phase > 0.72 ? "is-visible" : ""}`}>SYSTEM ONLINE</div>
       </div>
