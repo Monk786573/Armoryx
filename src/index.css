@@ -85,13 +85,14 @@
 }
 
 .armoryx-cyber-globe {
-  position:fixed;
+  position:absolute;
   inset:0;
-  z-index:0;
+  z-index:1;
   overflow:hidden;
-  background:#000;
+  background:transparent;
   pointer-events:none;
   transition:opacity .45s ease;
+  opacity:.9;
 }
 
 .armoryx-cyber-globe.is-offscreen {

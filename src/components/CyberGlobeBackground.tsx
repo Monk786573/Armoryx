@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
-const THREE_URL =
-  "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js";
+import * as THREE from "three";
 
 const CONTINENT_POLYGONS = [
   [[-168,72],[-52,72],[-52,18],[-82,5],[-105,20],[-168,72]],
@@ -56,9 +54,8 @@ export default function CyberGlobeBackground() {
     let globeVisible = true;
     let removeVisibilityListener: (() => void) | null = null;
 
-    const init = async () => {
+    const init = () => {
       try {
-        const THREE = await import(/* @vite-ignore */ THREE_URL);
         if (cancelled) return;
 
         const probe = document.createElement("canvas");
@@ -230,8 +227,13 @@ export default function CyberGlobeBackground() {
           camera.aspect = width / height;
           const isNarrow = width / height < 1;
           camera.position.z = isNarrow ? 10.8 : 8.7;
-          globe.position.y = isNarrow ? -1.72 : -2.08;
-          globe.scale.setScalar(isNarrow ? 0.92 : 1);
+          if (isNarrow) {
+            globe.position.set(0, -1.72, 0);
+            globe.scale.setScalar(0.78);
+          } else {
+            globe.position.set(width > 1100 ? 2.45 : 1.95, -1.78, 0);
+            globe.scale.setScalar(width > 1100 ? 0.78 : 0.72);
+          }
           camera.updateProjectionMatrix();
         };
         resizeObserver = new ResizeObserver(resize);

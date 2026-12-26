@@ -356,7 +356,6 @@ function App() {
         }`}
       >
         <TubesBackground theme={theme} diving={heroDive} sceneStep={workflowStep} />
-        <CyberGlobeBackground />
 
         {/* nav */}
         <header className="fixed inset-x-0 top-0 z-40 border-b border-fg/10 bg-bg/85">
@@ -392,6 +391,7 @@ function App() {
         <main id="top" className="relative z-10">
           {/* hero */}
           <section className="armoryx-hero relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center">
+            <CyberGlobeBackground />
             <div className="armoryx-hero__grid" aria-hidden="true" />
             <div className="armoryx-hero__crosshair" aria-hidden="true" />
             <div className="armoryx-hero__content relative z-10 flex flex-col items-center">
