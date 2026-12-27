@@ -65,17 +65,16 @@ export default function CyberGlobeBackground() {
         }
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x000000);
         const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
         camera.position.set(0, 0.15, 8.7);
 
         renderer = new THREE.WebGLRenderer({
-          alpha: false,
+          alpha: true,
           antialias: window.devicePixelRatio < 2,
           powerPreference: "low-power",
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
-        renderer.setClearColor(0x000000, 1);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 2 : 1.5));
+        renderer.setClearColor(0x000000, 0);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.domElement.className = "armoryx-cyber-globe__canvas";
         host.appendChild(renderer.domElement);
@@ -225,11 +224,11 @@ export default function CyberGlobeBackground() {
           if (!width || !height) return;
           renderer.setSize(width, height, false);
           camera.aspect = width / height;
-          const isNarrow = width / height < 1;
-          camera.position.z = isNarrow ? 10.8 : 8.7;
+          const isNarrow = width / height < 0.82;
+          camera.position.z = isNarrow ? 10.35 : 8.7;
           if (isNarrow) {
-            globe.position.set(0, -1.72, 0);
-            globe.scale.setScalar(0.78);
+            globe.position.set(0, -1.48, 0);
+            globe.scale.setScalar(Math.min(0.82, Math.max(0.68, width / 520)));
           } else {
             globe.position.set(width > 1100 ? 2.45 : 1.95, -1.78, 0);
             globe.scale.setScalar(width > 1100 ? 0.78 : 0.72);

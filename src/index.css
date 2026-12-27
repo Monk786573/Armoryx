@@ -106,6 +106,12 @@
   display:block;
 }
 
+@media (max-width:767px) {
+  .armoryx-cyber-globe {
+    opacity:.82;
+  }
+}
+
 .armoryx-cyber-globe__fallback {
   position:absolute;
   left:50%;
